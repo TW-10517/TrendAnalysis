@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-02 (build session 2)
+- T-017 monthly PDF / PPTX report: new `backend/reporting.py` assembles the 12-item bundle (cover, exec summary, headline KPIs, month-over-month, by AI, brand share, use-case heatmap, top URLs, citation types, site actions, risks, methodology). `backend/api/reports.py` exposes `GET /api/reports/{id}` for the JSON bundle, `POST /api/reports/{id}/summary/draft` for a numbers-only draft, `PUT /api/reports/{id}/summary` to save an edited summary, and `GET /api/reports/{id}/{pdf|pptx}` for the rendered files. PDF via reportlab, PPTX via python-pptx. Summary is stored in the Setting table (`report:{run_id}:summary`) so it survives between requests but is not append-only.
+- 9 new tests in `tests/test_p4_reports.py`. Full suite: 136 passed (was 127).
+
 - T-016 data exports: new `backend/api/exports.py`. `/api/export/{responses,citations,sites}.{csv,xlsx}` and `/api/export/monthly/{run_id}.zip`. CSVs are UTF-8 with BOM and `csv.QUOTE_ALL` so multi-line and Japanese cells open correctly in Excel; XLSX truncates any cell past 32,767 characters with a `…[truncated]` marker (XLSX only, raw CSV keeps the full text). Exports share the T-014 filter dependency and record the active filters in the download filename. The monthly ZIP holds `responses.csv`, `citations.csv`, `sites.csv` plus a README recording collector modes, analyser version and export timestamp.
 - 9 new tests in `tests/test_p4_exports.py`. Full suite: 127 passed (was 118).
 

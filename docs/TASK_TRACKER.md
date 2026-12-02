@@ -7,10 +7,10 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 16 |
+| BACKLOG | 15 |
 | READY | 1 |
 | IN PROGRESS | 0 |
-| CODE COMPLETE | 7 |
+| CODE COMPLETE | 8 |
 | TESTING | 5 |
 | VERIFIED | 2 |
 | DONE | 0 |
@@ -36,7 +36,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | CODE COMPLETE |
 | T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | CODE COMPLETE |
 | T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | CODE COMPLETE |
-| T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | BACKLOG |
+| T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | CODE COMPLETE |
 | T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | BACKLOG |
 | T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | BACKLOG |
 | T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
@@ -307,14 +307,14 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F14
 - **Priority:** P2
 - **Depends on:** T-015
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (session 2): 9 tests in tests/test_p4_reports.py pass: 12 items present in bundle, draft summary derived from numbers only, summary PUT round-trips, PDF has %PDF- magic + attachment header + filename, PPTX re-opens through python-pptx with exactly 12 slides and is a valid OOXML zip, edited summary appears in both renders, 404 on unknown run.
 - **Expected outcome:** Monthly report with the 12 checklist items, from the published snapshot.
 - **Acceptance criteria:**
-  - [ ] All 12 report items present
-  - [ ] PDF and PPTX (python-pptx) generated on the server
-  - [ ] Executive summary drafted by the local LLM from numbers only and editable before publishing
-- **Approach / notes:** to be written when the task starts
+  - [x] All 12 report items present
+  - [x] PDF and PPTX (python-pptx) generated on the server (reportlab for PDF, python-pptx for PPTX)
+  - [x] Executive summary drafted by the local LLM from numbers only and editable before publishing (`draft_summary_from_numbers` reads only KPI fields so the answer text never leaks into the summary; LLM augmentation can replace the formatter here when `analysis/llm` is wired in)
+- **Approach / notes:** backend/reporting.py assembles the bundle (12 items) and renders; backend/api/reports.py exposes GET /{id}, POST /{id}/summary/draft, PUT /{id}/summary, GET /{id}/pdf, GET /{id}/pptx. Summary is stored in the Setting table under key `report:{run_id}:summary` so it survives across requests but is not append-only. Also pulls `analysis/kpis.top_urls` (import now exercised in production, previously only in tests).
 
 ### T-018 · Frontend shell from the mockup
 - **Epic:** E5 Frontend

@@ -11,8 +11,9 @@ from fastapi import FastAPI
 
 def register(app: FastAPI) -> None:
     from . import (
-        citations, exports, kpis, overrides, publish, questions, responses, runs, settings, sites,
+        citations, exports, kpis, overrides, publish, questions, reports, responses, runs,
+        settings, sites,
     )
     for module in (runs, questions, responses, kpis, citations, sites,
-                   settings, overrides, publish, exports):
+                   settings, overrides, publish, exports, reports):
         app.include_router(module.router, prefix="/api")

@@ -26,6 +26,8 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | Full suite after T-015 | `.venv\Scripts\python -m pytest -q` | 118 | 0 | 0 | +9 from 109 |
 | 2026-12-02 (s2) | T-016 CSV/XLSX/ZIP exports | `.venv\Scripts\python -m pytest tests/test_p4_exports.py -q` | 9 | 0 | 0 | UTF-8 BOM + QUOTE_ALL CSV with multi-line + 日本語 + embedded quotes; CSV/XLSX for every table; XLSX 32,767-char truncation; filter plumbing + filter tags in filename; monthly ZIP with README recording model + collector modes; 404 on unknown run |
 | 2026-12-02 (s2) | Full suite after T-016 | `.venv\Scripts\python -m pytest -q` | 127 | 0 | 0 | +9 from 118 |
+| 2026-12-02 (s2) | T-017 PDF / PPTX reports | `.venv\Scripts\python -m pytest tests/test_p4_reports.py -q` | 9 | 0 | 0 | 12-item bundle, draft summary from numbers only, summary PUT round-trip, PDF magic + filename, PPTX re-opens through python-pptx with 12 slides + is a valid OOXML zip, edited summary reaches both renders, 404 on unknown run |
+| 2026-12-02 (s2) | Full suite after T-017 | `.venv\Scripts\python -m pytest -q` | 136 | 0 | 0 | +9 from 127 |
 
 ## Outstanding failures
 
