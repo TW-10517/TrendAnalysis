@@ -24,6 +24,8 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | Full suite after T-014 | `.venv\Scripts\python -m pytest -q` | 109 | 0 | 0 | +24 from 85 |
 | 2026-12-02 (s2) | T-015 corrections and published snapshots | `.venv\Scripts\python -m pytest tests/test_p4_corrections.py -q` | 9 | 0 | 0 | create/list overrides, field whitelist, unknown-response rejection, idempotent replace, survival across a new AnalysisRun, publish freezes a snapshot a later override cannot mutate, missing-analysis-run 400, missing-run 404 |
 | 2026-12-02 (s2) | Full suite after T-015 | `.venv\Scripts\python -m pytest -q` | 118 | 0 | 0 | +9 from 109 |
+| 2026-12-02 (s2) | T-016 CSV/XLSX/ZIP exports | `.venv\Scripts\python -m pytest tests/test_p4_exports.py -q` | 9 | 0 | 0 | UTF-8 BOM + QUOTE_ALL CSV with multi-line + 日本語 + embedded quotes; CSV/XLSX for every table; XLSX 32,767-char truncation; filter plumbing + filter tags in filename; monthly ZIP with README recording model + collector modes; 404 on unknown run |
+| 2026-12-02 (s2) | Full suite after T-016 | `.venv\Scripts\python -m pytest -q` | 127 | 0 | 0 | +9 from 118 |
 
 ## Outstanding failures
 

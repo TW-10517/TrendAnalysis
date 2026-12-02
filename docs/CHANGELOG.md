@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-02 (build session 2)
+- T-016 data exports: new `backend/api/exports.py`. `/api/export/{responses,citations,sites}.{csv,xlsx}` and `/api/export/monthly/{run_id}.zip`. CSVs are UTF-8 with BOM and `csv.QUOTE_ALL` so multi-line and Japanese cells open correctly in Excel; XLSX truncates any cell past 32,767 characters with a `…[truncated]` marker (XLSX only, raw CSV keeps the full text). Exports share the T-014 filter dependency and record the active filters in the download filename. The monthly ZIP holds `responses.csv`, `citations.csv`, `sites.csv` plus a README recording collector modes, analyser version and export timestamp.
+- 9 new tests in `tests/test_p4_exports.py`. Full suite: 127 passed (was 118).
+
 - T-015 corrections and published snapshots: new `backend/api/overrides.py` (POST/GET /api/overrides, whitelists response_label fields, idempotent replace by natural key + field) and `backend/api/publish.py` (POST /api/runs/{id}/publish → append-only PublishedReport; GET /api/runs/{id}/published, GET /api/published/{id}). Overrides survive re-labelling because `analysis/kpis.dataset` reads them by natural key and applies them on top of whichever AnalysisRun is current. Published snapshots are immutable (append-only listener on PublishedReport) — a later correction creates a new draft via `/api/kpis`, not a mutation. Fixed a latent bug in `backend/api/deps.py` where the shared DB dependency never committed, so every POST was rolled back.
 - 9 new tests in `tests/test_p4_corrections.py`. Full suite: 118 passed (was 109).
 

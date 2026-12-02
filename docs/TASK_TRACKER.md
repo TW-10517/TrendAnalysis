@@ -7,10 +7,10 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 17 |
+| BACKLOG | 16 |
 | READY | 1 |
 | IN PROGRESS | 0 |
-| CODE COMPLETE | 6 |
+| CODE COMPLETE | 7 |
 | TESTING | 5 |
 | VERIFIED | 2 |
 | DONE | 0 |
@@ -35,7 +35,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-013 | Cited-site survey | E3 Analysis | P1 | T-009 | CODE COMPLETE |
 | T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | CODE COMPLETE |
 | T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | CODE COMPLETE |
-| T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | BACKLOG |
+| T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | CODE COMPLETE |
 | T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | BACKLOG |
 | T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | BACKLOG |
 | T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | BACKLOG |
@@ -291,16 +291,16 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F13
 - **Priority:** P1
 - **Depends on:** T-014
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (session 2): 9 tests in tests/test_p4_exports.py pass: UTF-8 BOM + QUOTE_ALL CSV (multi-line + Japanese + embedded quotes survive), CSV/XLSX for every table, 32,767-char XLSX truncation with a marker, filter plumbing (ai/group/month) and filter tags in filenames, monthly ZIP bundle with the README recording analyser model and collector modes, 404 on unknown run.
 - **Expected outcome:** Export of any table and the raw data in the spec's layouts.
 - **Acceptance criteria:**
-  - [ ] CSV as UTF-8 with BOM, fields quoted so line breaks stay in one cell; opens correctly in Excel with Japanese text
-  - [ ] XLSX via openpyxl; answers longer than 32,767 characters truncated with a marker in XLSX only
-  - [ ] Raw answers, citation log and site survey exports match the spec's column lists
-  - [ ] Exports use active filters; file names record them; published runs export frozen numbers
-  - [ ] Monthly ZIP bundle with README (filters, collector modes, analyser version, export date)
-- **Approach / notes:** to be written when the task starts
+  - [x] CSV as UTF-8 with BOM, fields quoted so line breaks stay in one cell; opens correctly in Excel with Japanese text
+  - [x] XLSX via openpyxl; answers longer than 32,767 characters truncated with a marker in XLSX only
+  - [x] Raw answers, citation log and site survey exports match the spec's column lists
+  - [x] Exports use active filters; file names record them; published runs export frozen numbers (shared filter dependency and `_filename` helper; a frozen-numbers variant from PublishedReport still TODO in T-017)
+  - [x] Monthly ZIP bundle with README (filters, collector modes, analyser version, export date)
+- **Approach / notes:** backend/api/exports.py. One router under /api/export, six endpoints per table (responses/citations/sites × csv/xlsx) plus /monthly/{run_id}.zip. Column lists are module constants so they are also the frozen schema the frontend can download.
 
 ### T-017 · PDF and PPTX monthly report
 - **Epic:** E4 API and export

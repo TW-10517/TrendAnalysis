@@ -11,7 +11,7 @@ As of: 2026-12-02 (build session 2) · Current phase: P4 API and export (in prog
 | Blocked | 1 task (T-003: November CSV files needed) |
 | Phase gates | P1 CONDITIONAL PASS, P2 CONDITIONAL PASS, P3–P6 not reviewed |
 | Open bugs (critical / high / other) | 0 / 0 / 0 |
-| Last test run | 2026-12-02 (session 2): pytest 118 passed, vitest 1 passed, build and lint clean |
+| Last test run | 2026-12-02 (session 2): pytest 127 passed, vitest 1 passed, build and lint clean |
 
 Implemented is not verified: most P1–P2 code is tested in the development workspace with sample data and a fake browser, and still needs the checks on the Windows PC and live AI pages listed below.
 
