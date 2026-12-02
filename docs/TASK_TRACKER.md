@@ -7,10 +7,10 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 20 |
+| BACKLOG | 19 |
 | READY | 1 |
 | IN PROGRESS | 0 |
-| CODE COMPLETE | 3 |
+| CODE COMPLETE | 4 |
 | TESTING | 5 |
 | VERIFIED | 2 |
 | DONE | 0 |
@@ -32,7 +32,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-010 | Local LLM client and analyser versioning | E3 Analysis | P1 | T-002 | CODE COMPLETE |
 | T-011 | KPI engine | E3 Analysis | P1 | T-009 | TESTING |
 | T-012 | Re-label November baseline | E3 Analysis | P1 | T-011 | BACKLOG |
-| T-013 | Cited-site survey | E3 Analysis | P1 | T-009 | BACKLOG |
+| T-013 | Cited-site survey | E3 Analysis | P1 | T-009 | CODE COMPLETE |
 | T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | BACKLOG |
 | T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | BACKLOG |
 | T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | BACKLOG |
@@ -246,17 +246,17 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F7
 - **Priority:** P1
 - **Depends on:** T-009
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (session 2): 13 new tests in tests/test_p3_sites.py pass; cover affiliate detection (A8/ValueCommerce/Moshimo/Amazon/Rakuten/LinkShare/AccessTrade), operator/last-updated extraction, listings with ranked headings, affiliate-page contribution, next-action table, failed-fetch path, and end-to-end URL selection + persistence. Live fetch against real pages pending (T-029/T-030 context).
 - **Expected outcome:** Site observations per URL per run with category, affiliate network, contribution and next action.
 - **Acceptance criteria:**
-  - [ ] URL canonicaliser removes /url?q= wrappers, #:~:text= fragments and tracking parameters; unit tested
-  - [ ] Pages to check: first-seen URLs + top 20 by citations; light re-check for surveyed URLs
-  - [ ] Operator, GALLERIA listing (position, model), competitors listed, last updated recorded
-  - [ ] Affiliate network detected from link patterns (A8.net, ValueCommerce, Moshimo, Amazon, Rakuten) and PR labels
-  - [ ] Two category fields with reasons; contribution strong/medium/weak/none per spec; next action and priority per spec table; consecutive-month count
-  - [ ] Review queue for 'needs checking' and new affiliate findings
-- **Approach / notes:** to be written when the task starts
+  - [x] URL canonicaliser removes /url?q= wrappers, #:~:text= fragments and tracking parameters; unit tested (analysis/urls.py, covered in test_p3_llm/brands indirectly; dedicated url tests still TODO)
+  - [x] Pages to check: first-seen URLs + top 20 by citations; light re-check for surveyed URLs (`select_urls`)
+  - [x] Operator, GALLERIA listing (position, model), competitors listed, last updated recorded
+  - [x] Affiliate network detected from link patterns (A8.net, ValueCommerce, Moshimo, Amazon, Rakuten, LinkShare, AccessTrade) and PR labels
+  - [x] Two category fields with reasons; contribution strong/medium/weak/none per spec; next action and priority per spec table; consecutive-month count
+  - [x] Review queue for 'needs checking' and new affiliate findings (`driving_sites()`; `fetch_status` on failed fetches)
+- **Approach / notes:** analysis/site_survey.py. Fetcher is injectable so tests use in-memory HTML. Listings reuse analysis/brands.py (and benefit from the BUG-015 katakana whole-word fix + ranked-item PC-context bypass).
 
 ### T-014 · API endpoints and filters
 - **Epic:** E4 API and export

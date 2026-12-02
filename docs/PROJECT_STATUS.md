@@ -11,7 +11,7 @@ As of: 2026-12-02 (build session 2) · Current phase: P3 Analysis (in progress)
 | Blocked | 1 task (T-003: November CSV files needed) |
 | Phase gates | P1 CONDITIONAL PASS, P2 CONDITIONAL PASS, P3–P6 not reviewed |
 | Open bugs (critical / high / other) | 0 / 0 / 0 |
-| Last test run | 2026-12-02 (session 2): pytest 67 passed, vitest 1 passed, build and lint clean |
+| Last test run | 2026-12-02 (session 2): pytest 85 passed, vitest 1 passed, build and lint clean |
 
 Implemented is not verified: most P1–P2 code is tested in the development workspace with sample data and a fake browser, and still needs the checks on the Windows PC and live AI pages listed below.
 
@@ -41,6 +41,6 @@ RISK-001 terms of service (legal answer pending), RISK-002 bot checks, RISK-005 
 
 ## Next recommended actions
 
-1. Pull T-013 (cited-site survey) + BUG-015 fixes from the other machine once the push to `origin/feature/p3-analysis` lands (as of session 2 the remote tip is still 6c74ca0).
-2. P4 start: T-014 API endpoints and filters.
-3. Business: provide the November CSV files; start T-031 (legal).
+1. P4 start: T-014 API endpoints and filters (surfaces P3 analysis to the frontend).
+2. Business: provide the November CSV files (unblocks T-003 and the T-012 re-label baseline); start T-031 (legal).
+3. Once CSVs land: T-012 re-label November as baseline, then T-030 analyser accuracy check.

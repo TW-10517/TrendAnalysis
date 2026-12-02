@@ -17,6 +17,9 @@ Record only tests that were actually run.
 | 2026-12-02 | T-010 LLM client | `python -m pytest -q` | 35 (cumulative) | 0 | 0 | Ollama mocked; real model check pending on the PC (scripts\check-model.cmd) |
 | 2026-12-02 | P2 collection (T-004–T-007) | `python -m pytest -q` | 31 (cumulative) | 0 | 0 | Adapters tested on synthetic saved pages; browser replaced by a fake. Real sites untested (T-029) |
 | 2026-12-02 (s2) | Baseline re-run after BUG-003 regression fix | `.venv\Scripts\python -m pytest -q` | 67 | 0 | 0 | Confirms the `start.cmd` / `__main__.py` tweak did not break anything |
+| 2026-12-02 (s2) | BUG-015 + ranked-headings cases | `.venv\Scripts\python -m pytest tests/test_p3_brands.py -q` | 19 (cumulative) | 0 | 0 | 5 new parametrised cases: katakana whole-word (モデル/Dell, フロンティアモデル/FRONTIER, デル standalone, ダイブ dropped) and `2位 FRONTIER` ranked heading |
+| 2026-12-02 (s2) | T-013 site survey | `.venv\Scripts\python -m pytest tests/test_p3_sites.py -q` | 13 | 0 | 0 | Affiliate detection (7 networks), operator/date extraction, listings with rank, affiliate-page contribution, next-action table, failed-fetch path, end-to-end URL selection + SiteObservation persistence |
+| 2026-12-02 (s2) | Full suite after T-013 | `.venv\Scripts\python -m pytest -q` | 85 | 0 | 0 | +18 from 67 baseline (5 brand cases + 13 site tests) |
 
 ## Outstanding failures
 

@@ -22,6 +22,12 @@ def norm(text: str) -> str:
     return unicodedata.normalize("NFKC", text or "")
 
 
+# BUG-015: katakana aliases must match as whole words. Otherwise "デル" (Dell)
+# matches inside "モデル" (the common word 'model') and inflates Dell's numbers.
+# After NFKC, half-width kana become full-width, so this range covers both.
+_KATAKANA_RUN = r"[゠-ヿ]"
+
+
 @dataclass
 class BrandDef:
     name: str
@@ -63,23 +69,35 @@ class BrandMatcher:
         self._pats: list[tuple[BrandDef, re.Pattern]] = []
         for brand in brands:
             for alias in sorted({norm(x) for x in brand.aliases}, key=len, reverse=True):
-                # latin aliases match on word boundaries; Japanese aliases match as substrings
+                # latin aliases match on word boundaries; all-katakana aliases
+                # match as whole katakana words; other Japanese aliases match
+                # as substrings (mixed hiragana/kanji is rarely ambiguous).
                 if re.fullmatch(r"[\w\s.+-]+", alias, flags=re.ASCII):
                     flags = re.I if len(alias) > 3 else 0
                     pat = re.compile(rf"(?<![A-Za-z0-9]){re.escape(alias)}(?![A-Za-z0-9])", flags)
+                elif re.fullmatch(_KATAKANA_RUN + r"+", alias):
+                    pat = re.compile(rf"(?<!{_KATAKANA_RUN}){re.escape(alias)}(?!{_KATAKANA_RUN})")
                 else:
                     pat = re.compile(re.escape(alias))
                 self._pats.append((brand, pat))
 
-    def brands_in(self, line: str) -> list[BrandDef]:
-        """Brands named in one line, in order of appearance, applying context rules."""
+    def brands_in(self, line: str, *, in_ranked_item: bool = False) -> list[BrandDef]:
+        """Brands named in one line, in order of appearance, applying context rules.
+
+        in_ranked_item: True when the line starts with a ranking marker
+        ("2位 FRONTIER", "1. ..."). On such lines the ranking itself is PC
+        context, so brands flagged needs_pc_context are accepted without an
+        explicit keyword on the line.
+        """
         line = URL.sub(" ", norm(line))
         first_hit: dict[str, tuple[int, BrandDef]] = {}  # parent brand -> earliest match
         for brand, pat in self._pats:
             m = pat.search(line)
             if not m:
                 continue
-            if brand.context_rule == "needs_pc_context" and not PC_CONTEXT.search(line):
+            if brand.context_rule == "needs_pc_context" and not (
+                in_ranked_item or PC_CONTEXT.search(line)
+            ):
                 continue
             key = brand.parent
             if key not in first_hit or m.start() < first_hit[key][0]:
@@ -93,10 +111,10 @@ class BrandMatcher:
             line = raw.strip()
             if not line:
                 continue
-            found = self.brands_in(line)
+            is_item = bool(ITEM.match(line))
+            found = self.brands_in(line, in_ranked_item=is_item)
             if not found:
                 continue
-            is_item = bool(ITEM.match(line))
             if is_item:
                 rank += 1
             top_pick = bool(TOP_PICK.search(line))

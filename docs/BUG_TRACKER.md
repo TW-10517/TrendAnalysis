@@ -2,6 +2,7 @@
 
 | ID | Severity | Title | Status | Found | Fixed | Verified |
 | --- | --- | --- | --- | --- | --- | --- |
+| BUG-015 | high | "モデル" (the Japanese word "model") was counted as Dell | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-004 | medium | "VRAM 16GB" also read as 16 GB of RAM | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-003 | medium | scripts\start.cmd shows an error on the PC | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-002 | medium | Model check fails with 404: configured "qwen2.5" is read by Ollama as "qwen2.5:latest" | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
@@ -37,6 +38,15 @@
 - **Root cause:** suspected: the browser was opened before the server was ready, giving a connection error. To confirm with the message.
 - **Fix:** `python -m backend --open` opens the browser only after /health answers; start.cmd checks for the venv and pauses on failure so the message stays visible.
 - **Verification:** server start and GET / tested in the workspace; on the PC start.cmd now opens the dashboard (user screenshot, 2026-12-02). Exact original message was not captured.
+
+### BUG-015 · "モデル" was counted as Dell
+- **Severity:** high (would inflate Dell's share of voice; AI answers say "モデル" constantly)
+- **Steps to reproduce:** `BrandMatcher.analyse("最新のモデルを紹介します")` → Dell found.
+- **Expected:** no brands found
+- **Actual:** Dell counted, because the katakana alias "デル" sat inside "モデル"
+- **Root cause:** katakana aliases matched as substrings; any adjacent katakana character fell inside the match
+- **Fix:** all-katakana aliases now use katakana-boundary lookarounds `(?<![゠-ヿ]){alias}(?!...)` (analysis/brands.py). Also dropped the DAIV alias "ダイブ" (ordinary word "dive"); `seed()` reconciles existing DB rows on startup.
+- **Verification:** 4 new parametrised cases in tests/test_p3_brands.py, all 85 tests pass.
 
 ### BUG-004 · "VRAM 16GB" also read as 16 GB of RAM
 - **Severity:** medium (wrong recommended-spec data)

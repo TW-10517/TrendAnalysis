@@ -46,7 +46,7 @@ BRANDS = [
     ("マウスコンピューター", ["マウスコンピューター", "マウス", "mouse computer", "mouse"], "competitor_gpu", "needs_pc_context", "#2563EB"),
     ("G-Tune", ["G-Tune", "G-TUNE", "ジーチューン"], "competitor_gpu", "", "#2563EB"),
     ("NEXTGEAR", ["NEXTGEAR", "ネクストギア"], "competitor_gpu", "", "#2563EB"),
-    ("DAIV", ["DAIV", "ダイブ"], "competitor_gpu", "", "#2563EB"),
+    ("DAIV", ["DAIV"], "competitor_gpu", "", "#2563EB"),
     ("FRONTIER", ["FRONTIER", "フロンティア"], "competitor_gpu", "needs_pc_context", ""),
     ("パソコン工房", ["パソコン工房", "LEVEL∞", "LEVELθ", "SENSE∞", "iiyama PC"], "competitor_gpu", "", ""),
     ("TSUKUMO", ["TSUKUMO", "ツクモ", "G-GEAR"], "competitor_gpu", "", ""),
@@ -102,8 +102,13 @@ def seed(session: Session) -> None:
             session.add(q)
             session.add(QuestionVersion(question_id=qid, version=1, text=text, change_reason="Initial wording from survey spec"))
     for name, aliases, group, rule, color in BRANDS:
-        if session.get(Brand, name) is None:
+        brand = session.get(Brand, name)
+        if brand is None:
             session.add(Brand(name=name, aliases=aliases, group=group, context_rule=rule, color=color))
+        elif list(brand.aliases or []) != list(aliases):
+            # BUG-015: reconcile aliases for existing databases so e.g. the
+            # dropped "ダイブ" (= the ordinary word "dive") no longer triggers DAIV.
+            brand.aliases = aliases
     for domain, ctype, cat in DOMAINS:
         if session.get(Domain, domain) is None:
             session.add(Domain(domain=domain, citation_type=ctype, site_category=cat))

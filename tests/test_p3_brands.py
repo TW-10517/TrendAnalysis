@@ -53,3 +53,24 @@ def test_products_extracted():
 
 def test_reconcile_unknown_brands():
     assert reconcile(["GALLERIA", "ガレリア", "Minisforum", "Minisforum"], M) == ["Minisforum"]
+
+
+# BUG-015: katakana aliases must not match as substrings of larger katakana words.
+@pytest.mark.parametrize("text,expected", [
+    ("最新のモデルを紹介します", []),            # モデル contains デル (Dell alias) — must not match
+    ("デルのワークステーション", ["Dell"]),      # standalone デル with PC context — matches
+    ("フロンティアモデルは最新のAI技術", []),      # フロンティア + モデル jargon — not FRONTIER
+    ("ダイブしてみよう", []),                    # "dive" — "ダイブ" is no longer a DAIV alias
+])
+def test_katakana_whole_word_boundary(text, expected):
+    assert sorted(names(text)) == sorted(expected)
+
+
+# Ranked-headings: a bare "2位 FRONTIER" on a ranking page must count as FRONTIER,
+# even though the heading line itself has no PC context keyword.
+def test_ranked_heading_bypasses_needs_pc_context():
+    text = "AI PCランキング:\n1位 GALLERIA XA7C-R57\n2位 FRONTIER\n3位 マウスコンピューター DAIV"
+    ms = {m.brand: m for m in M.analyse(text)}
+    assert ms["FRONTIER"].rank == 2 and ms["FRONTIER"].recommended is True
+    assert ms["GALLERIA"].rank == 1
+    assert ms["マウスコンピューター"].rank == 3

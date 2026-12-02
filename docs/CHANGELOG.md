@@ -2,7 +2,10 @@
 
 ## 2026-12-02 (build session 2)
 - Re-fixed BUG-003 regression: `scripts/start.cmd` had been simplified to `start "" http://...` before the server was ready; restored the wait-for-/health opener (now always-on inside `backend/__main__.py`, no `--open` flag) and the `.venv` existence check in `start.cmd`.
-- Confirmed 67 pytest pass, unchanged from end of session 1. T-013 and BUG-015 fixes reported from the other machine are not yet on `origin/feature/p3-analysis`; nothing pulled.
+- BUG-015 (high): katakana brand aliases now match as whole katakana words, so "モデル" is no longer counted as Dell and "フロンティアモデル" is no longer counted as FRONTIER. The "ダイブ" alias for DAIV is removed (ordinary word "dive"); `seed()` reconciles aliases on existing databases at startup.
+- Ranked-headings fix: `BrandMatcher.analyse` passes `in_ranked_item=True` to `brands_in` on lines that start with a ranking marker, so bare headings like `2位 FRONTIER` are now counted for brands tagged `needs_pc_context`.
+- T-013 cited-site survey: new `analysis/site_survey.py` with URL selection (first-seen + top-20 + previously surveyed), affiliate detection (A8.net, ValueCommerce, Moshimo, Amazon, Rakuten, LinkShare, AccessTrade), PR-label check, operator and last-updated extraction, GALLERIA/competitor listings with ranks and models, site category + contribution + next action/priority tables, consecutive-months count, and append-only persistence into `sites` + `site_observations`. Fetcher is injected so tests use in-memory HTML; a safe default fetcher with a 15s timeout is provided for live use.
+- 13 new T-013 tests (`tests/test_p3_sites.py`) + 5 new BUG-015 / ranked-headings cases in `tests/test_p3_brands.py`. Full suite: 85 passed (was 67).
 
 ## 2026-12-02 (build session 1)
 - T-001: project skeleton (FastAPI backend on 127.0.0.1:8765, React + TypeScript + Vite + Tailwind frontend with the mockup tokens, Windows scripts, README).
