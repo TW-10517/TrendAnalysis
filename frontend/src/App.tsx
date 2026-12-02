@@ -3,6 +3,7 @@ import { Layout } from "./components/Layout"
 import { Placeholder } from "./pages/Placeholder"
 import { Overview } from "./pages/Overview"
 import { Ask } from "./pages/Ask"
+import { Questions } from "./pages/Questions"
 
 // BrowserRouter is in main.tsx; nesting another one here would crash the app.
 export default function App() {
@@ -18,7 +19,7 @@ export default function App() {
         <Route path="competitors" element={<Placeholder name="Competitors" task="T-026" />} />
         <Route path="ask" element={<Ask />} />
         <Route path="run" element={<Placeholder name="Run survey" task="T-020" />} />
-        <Route path="questions" element={<Placeholder name="Questions" task="T-021" />} />
+        <Route path="questions" element={<Questions />} />
         <Route path="reports" element={<Placeholder name="Reports" task="T-027" />} />
         <Route path="settings" element={<Placeholder name="Settings" task="T-028" />} />
       </Route>

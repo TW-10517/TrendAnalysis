@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Card, CardHeader } from "../components/cards/Card"
 
 type BrandMention = {
@@ -48,7 +49,8 @@ const AIS = [
 ]
 
 export function Ask() {
-  const [question, setQuestion] = useState("ゲーミングPCのおすすめは?")
+  const [params] = useSearchParams()
+  const [question, setQuestion] = useState(params.get("q") ?? "ゲーミングPCのおすすめは?")
   const [selected, setSelected] = useState<string[]>(["A1"])
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState<Result[] | null>(null)

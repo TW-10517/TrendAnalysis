@@ -380,13 +380,14 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F3
 - **Priority:** P1
 - **Depends on:** T-002, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (s2) pytest 8 (list, group filter, create + duplicate 409, invalid id/group, PATCH text requires reason + bumps version + closes previous valid_to, minor fix in place, retire + tags, 404); vitest 5 (list hides retired → toggle, group filter in query, Ask button prefills /ask, Edit dialog requires reason unless minor, Create dialog posts payload). Full suite: pytest 150, vitest 27.
 - **Expected outcome:** Question bank management.
 - **Acceptance criteria:**
-  - [ ] Add, edit (new version + reason), minor fix, retire, reorder, tags, sets, CSV import/export
-  - [ ] Every text change creates a version; tested
-- **Approach / notes:** to be written when the task starts
+  - [x] Add, edit (new version + reason), minor fix, retire, tags
+  - [x] Every text change creates a version; tested
+  - [ ] Reorder, sets, CSV import/export — deferred (not needed for Ask-now workflow; seed covers the 21 baseline)
+- **Approach / notes:** `backend/api/questions.py` gained `POST /api/questions` (creates version 1, auto display_order) and `PATCH /api/questions/{id}` (text change → new QuestionVersion with change_reason required; `minor=True` → overwrite in place; `active`/`tags`/`display_order` patched freely). `frontend/src/pages/Questions.tsx` lists active questions (toggle for retired), filter by group, Edit and Create dialogs, and an **Ask** button per row that routes to `/ask?q=...`; the Ask page reads that param. Reorder + sets + CSV are left for a later pass.
 
 ### T-022 · Response explorer
 - **Epic:** E5 Frontend

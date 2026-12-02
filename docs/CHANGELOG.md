@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-02 (build session 2)
+- T-021 Questions screen: POST `/api/questions` (creates version 1 + auto display_order; 409 on duplicate; 422 on bad id or group) and PATCH `/api/questions/{id}` (text change → new QuestionVersion with change_reason required, closes previous valid_to; `minor=True` overwrites in place; retire via `active=false`; tags and display_order patched freely). `frontend/src/pages/Questions.tsx` lists active questions (toggle for retired), group filter, Edit and Create dialogs, and an **Ask** button per row that routes to `/ask?q=...` — the Ask page now reads the `q` query param for its initial text. Reorder + sets + CSV import/export deferred.
+- 8 new pytest cases + 5 new vitest cases. Full suite: pytest 150, vitest 27.
+
 - T-033 on-demand "Ask now" (new scope, D-013): `POST /api/ask {question, ais}` dispatches each selected AI through a `LazyBrowserCollector` backed by the existing `collector/browser.BrowserWorker`, runs `analysis.labels.label_answer` (no LLM, no persistence), returns `{status, text, citations, brands, interpretation, galleria_score, own_group_score, own_domain_cited}` per AI. Blocked / login-walled sites report their status and stop — the project rule "never log in / never solve CAPTCHAs" still applies. New `/ask` page in the frontend (OPERATE group): textarea + AI checkboxes + Check button + per-AI result cards (brand chips, highlighted answer text, numbered citations). Monthly survey workflow unchanged. Tests inject a `FakeCollector` through dependency overrides so CI never needs Playwright.
 - 6 new pytest cases (`tests/test_p4_ask.py`) + 6 new vitest cases (`frontend/src/test/ask.test.tsx`). Full suite: pytest 142, vitest 22.
 

@@ -36,6 +36,9 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | T-033 backend /api/ask | `.venv\Scripts\python -m pytest tests/test_p4_ask.py -q` | 6 | 0 | 0 | Fake collector via `app.dependency_overrides[get_collector]`; one-AI happy path labels GALLERIA, fan-out to A1/A3/A4, blocked_captcha surfaced, adapter exceptions → error status, unknown AI → 400, empty payload → 422 |
 | 2026-12-02 (s2) | T-033 full backend suite | `.venv\Scripts\python -m pytest -q` | 142 | 0 | 0 | +6 from 136 |
 | 2026-12-02 (s2) | T-033 frontend | `npx vitest run` | 22 | 0 | 0 | +6 ask cases: render shell, Check POSTs /api/ask + renders GALLERIA / FRONTIER / dospara, toggles reach payload, blocked_captcha surfaced, 500 → error card, Check disabled with no AI |
+| 2026-12-02 (s2) | T-021 questions backend | `.venv\Scripts\python -m pytest tests/test_p5_questions.py -q` | 8 | 0 | 0 | Seed loads 21 questions, group filter, create (201) + duplicate 409 + invalid id/group 422, PATCH text requires change_reason, bumps version + closes previous valid_to, minor fix updates in place, retire + tags, unknown id 404 |
+| 2026-12-02 (s2) | T-021 full backend suite | `.venv\Scripts\python -m pytest -q` | 150 | 0 | 0 | +8 from 142 |
+| 2026-12-02 (s2) | T-021 frontend | `npx vitest run` | 27 | 0 | 0 | +5 questions cases: list hides retired until toggled, group filter reaches query, Ask button prefills /ask?q=..., Edit dialog Save disabled until change_reason or minor, Create dialog posts {id, group, text} |
 
 ## Outstanding failures
 
