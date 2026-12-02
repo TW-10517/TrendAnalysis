@@ -52,6 +52,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-030 | Analyser accuracy check | E6 Verification | P1 | T-012 | BACKLOG |
 | T-031 | Legal confirmation per AI | E6 Verification | P1 | none | READY |
 | T-032 | Release checklist | E6 Verification | P1 | T-029, T-030, T-031 | BACKLOG |
+| T-033 | On-demand "Ask now" query | E5 Frontend / E2 Collection | P1 | T-006, T-018 | CODE COMPLETE |
 
 ## Tasks
 
@@ -330,6 +331,23 @@ A task is DONE only when its acceptance criteria are verified.
   - [x] Reusable KPI card (value, change, range, n), chart card, table card with Export button
   - [x] Responsive: sidebar stacks on narrow screens (`flex-col md:flex-row`)
 - **Approach / notes:** `frontend/src/components/` holds the shell: `Sidebar`, `Header`, `FilterBar`, `Layout` and the `cards/` family (`Card`, `KpiCard`, `ChartCard`, `TableCard`). Routing uses `react-router-dom` (BrowserRouter + nested `<Layout />` route; one `<Placeholder />` per screen pointing at the task that will build it). Nav structure in `lib/nav.ts`; tokens stay in `src/index.css` (`@theme`). Filter bar is hidden on OPERATE routes (`/run`, `/questions`, `/reports`, `/settings`).
+
+### T-033 · On-demand "Ask now" query
+- **Epic:** E5 Frontend / E2 Collection (new scope — approved 2026-12-02)
+- **Requirements:** REQ-F1 (reused — same adapter stack, different trigger)
+- **Priority:** P1
+- **Depends on:** T-006 (automatic adapters), T-018 (shell)
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (s2) pytest 6 new cases via a fake `Collector` + dependency override (one-AI happy path with brand labelling, fan-out, blocked_captcha surfacing, adapter exceptions → `error`, unknown AI 400, empty payload 422); vitest 6 new cases (render, Check wires POST /api/ask + renders brands/citations, AI toggles reach the payload, blocked status rendered, 500 → error card, Check disabled with no AI). Full suite: pytest 142, vitest 22.
+- **Expected outcome:** User types a question, selects which AIs to hit, clicks Check — each selected AI's public page is driven by Playwright through the existing adapter stack, the answer is analysed for brands + citations + interpretation, and the result appears on the page. Not persisted.
+- **Acceptance criteria:**
+  - [x] `POST /api/ask {question, ais: [ai_id]}` dispatches to one adapter per AI via a `LazyBrowserCollector` backed by the existing `collector/browser.BrowserWorker` thread.
+  - [x] Response per AI: `status`, `status_reason`, `text`, `citations[]`, `brands[]` (rank, recommended, score, products), `interpretation`, `galleria_score`, `own_group_score`, `own_domain_cited`.
+  - [x] `blocked_captcha` / `login_wall` / `rate_limited` are surfaced, never retried, never bypassed.
+  - [x] `/ask` route in the frontend with a textarea, AI checkboxes, Check button, per-AI result cards (brand chips + highlighted answer text + numbered citation list).
+  - [x] Tests inject a fake collector (`FakeCollector`) via `app.dependency_overrides[get_collector]` so no Playwright is required in CI.
+  - [ ] Live run on the Windows PC against each AI — pending T-031 (legal per AI).
+- **Approach / notes:** `backend/api/ask.py` builds the response; `backend/collector_runtime.py` holds the lazy Playwright worker (one Chrome profile at `data/browser-profile`, same one the monthly collector uses). The endpoint reuses `analysis.brands.load_matcher` + `analysis.labels.label_answer(llm=None)` — same pipeline as the monthly flow, minus the LLM pass, minus persistence. Monthly survey workflow is unchanged; this sits beside it.
 
 ### T-019 · Overview screen
 - **Epic:** E5 Frontend

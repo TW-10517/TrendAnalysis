@@ -11,7 +11,7 @@ As of: 2026-12-02 (build session 2) · Current phase: P5 Frontend (in progress)
 | Blocked | 1 task (T-003: November CSV files needed) |
 | Phase gates | P1 CONDITIONAL PASS, P2 CONDITIONAL PASS, P3–P6 not reviewed |
 | Open bugs (critical / high / other) | 0 / 0 / 0 |
-| Last test run | 2026-12-02 (session 2): pytest 136 passed, vitest 16 passed, build and lint clean |
+| Last test run | 2026-12-02 (session 2): pytest 142 passed, vitest 22 passed, build and lint clean |
 
 Implemented is not verified: most P1–P2 code is tested in the development workspace with sample data and a fake browser, and still needs the checks on the Windows PC and live AI pages listed below.
 
@@ -41,6 +41,7 @@ RISK-001 terms of service (legal answer pending), RISK-002 bot checks, RISK-005 
 
 ## Next recommended actions
 
-1. P5 frontend: T-020 Run survey (list runs + per-AI progress + agent-import), then T-021 Questions. T-018 shell and T-019 Overview are CODE COMPLETE; Overview renders live data but the values-against-November check depends on the T-003 CSV import.
+1. **Live check of T-033 "Ask now" on the PC**: open http://127.0.0.1:8765/ask, pick one AI, click Check. First click spins up Playwright and opens a persistent Chrome at `data/browser-profile` — you log in once (optional per AI). Legal risk per AI (RISK-001 / T-031) is on you until T-031 lands.
+2. P5 frontend: T-020 Run survey (list runs + per-AI progress + agent-import), then T-021 Questions. T-018 shell + T-019 Overview + T-033 Ask now are CODE COMPLETE. Overview still needs November CSVs (T-003) to show real numbers.
 2. Business: provide the November CSV files (unblocks T-003 and the T-012 re-label baseline); start T-031 (legal).
 3. Once CSVs land: T-012 re-label November as baseline, then T-030 analyser accuracy check.

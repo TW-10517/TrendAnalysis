@@ -17,6 +17,7 @@ export const NAV: NavGroup[] = [
   {
     title: "OPERATE",
     items: [
+      { to: "/ask", label: "Ask now" },
       { to: "/run", label: "Run survey" },
       { to: "/questions", label: "Questions" },
       { to: "/reports", label: "Reports" },

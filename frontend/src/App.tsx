@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom"
 import { Layout } from "./components/Layout"
 import { Placeholder } from "./pages/Placeholder"
 import { Overview } from "./pages/Overview"
+import { Ask } from "./pages/Ask"
 
 // BrowserRouter is in main.tsx; nesting another one here would crash the app.
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="sites" element={<Placeholder name="Site actions" task="T-024" />} />
         <Route path="compare" element={<Placeholder name="Compare months" task="T-025" />} />
         <Route path="competitors" element={<Placeholder name="Competitors" task="T-026" />} />
+        <Route path="ask" element={<Ask />} />
         <Route path="run" element={<Placeholder name="Run survey" task="T-020" />} />
         <Route path="questions" element={<Placeholder name="Questions" task="T-021" />} />
         <Route path="reports" element={<Placeholder name="Reports" task="T-027" />} />

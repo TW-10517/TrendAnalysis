@@ -33,6 +33,9 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | BUG-016 Router nesting | `node --input-type=module` → jsdom execute `dist/assets/index-*.js` | 1 | 0 | 0 | Pre-fix: "You cannot render a <Router> inside another <Router>" and empty `#root`. Post-fix: root contains 5202 chars with ANALYZE and Overview rendered |
 | 2026-12-02 (s2) | T-019 Overview | `npx vitest run` | 16 | 0 | 0 | +6 new cases: 5 KPI cards + n total, by-AI breakdown + brand share, Dospara block + top-URLs table, risk alerts (low n / missing AI / cited-not-named), no-data alert, 500 error state |
 | 2026-12-02 (s2) | T-019 build + lint | `npm run build`; `npx oxlint` | — | 0 | 0 | tsc + vite build pass; 2 useApi style warnings (set-state-in-effect, exhaustive-deps) — accepted for standard async-fetch pattern |
+| 2026-12-02 (s2) | T-033 backend /api/ask | `.venv\Scripts\python -m pytest tests/test_p4_ask.py -q` | 6 | 0 | 0 | Fake collector via `app.dependency_overrides[get_collector]`; one-AI happy path labels GALLERIA, fan-out to A1/A3/A4, blocked_captcha surfaced, adapter exceptions → error status, unknown AI → 400, empty payload → 422 |
+| 2026-12-02 (s2) | T-033 full backend suite | `.venv\Scripts\python -m pytest -q` | 142 | 0 | 0 | +6 from 136 |
+| 2026-12-02 (s2) | T-033 frontend | `npx vitest run` | 22 | 0 | 0 | +6 ask cases: render shell, Check POSTs /api/ask + renders GALLERIA / FRONTIER / dospara, toggles reach payload, blocked_captcha surfaced, 500 → error card, Check disabled with no AI |
 
 ## Outstanding failures
 

@@ -13,7 +13,7 @@ const DEFAULT_FILTERS: FilterState = {
 }
 
 // Screens where the top filter bar does not apply.
-const NO_FILTER_PATHS = new Set(["/run", "/questions", "/settings", "/reports"])
+const NO_FILTER_PATHS = new Set(["/ask", "/run", "/questions", "/settings", "/reports"])
 
 export function Layout() {
   const location = useLocation()

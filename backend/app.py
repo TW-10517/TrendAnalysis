@@ -21,6 +21,14 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.sessions = factory
 
+    # Lazy on-demand browser for POST /api/ask (T-033). Tests override this.
+    from .collector_runtime import LazyBrowserCollector
+    app.state.ask_collector = LazyBrowserCollector()
+
+    @app.on_event("shutdown")
+    def _close_collector() -> None:
+        app.state.ask_collector.shutdown()
+
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok"}
