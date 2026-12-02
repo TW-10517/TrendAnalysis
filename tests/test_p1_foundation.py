@@ -132,3 +132,19 @@ def test_status_mapping(value, expected):
 ])
 def test_canonicalize(raw, canon):
     assert canonicalize(raw) == canon
+
+
+
+def test_review8_november_citations_match_attempt_by_time(tmp_path):
+    from backend.november import convert
+    res = tmp_path / "r.csv"
+    res.write_text(
+        "実施日時,AI ID,質問ID,試行回数,取得状況,回答原文\n"
+        "2026-11-18 10:00,A1,Q08,1,取得済み,一回目\n2026-11-18 12:00,A1,Q08,2,取得済み,二回目\n", encoding="utf-8")
+    cit = tmp_path / "c.csv"
+    cit.write_text("実施日時,AI ID,質問ID,表示順,サイト名,URL\n2026-11-18 12:00,A1,Q08,1,x,https://second.example/\n", encoding="utf-8")
+    out = tmp_path / "o"
+    convert(res, cit, out, "2026-11")
+    import json
+    line = json.loads((out / "citations.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert line["response_key"] == "r0002"

@@ -102,7 +102,7 @@ def convert(results_csv: Path, citations_csv: Path | None, out: Path, month: str
             k: row.get(col, "") for k, col in RESULT_COLS.items() if k not in ("text",)
         }))
         index.setdefault((g("ai"), g("qid")), key)
-        index[(g("ai"), g("qid"), attempt)] = key
+        index.setdefault((g("ai"), g("qid"), g("time")), key)
 
     cited_keys: set[str] = set()
     if citations_csv and Path(citations_csv).exists():
@@ -111,7 +111,8 @@ def convert(results_csv: Path, citations_csv: Path | None, out: Path, month: str
             _check_columns(crow, CITE_COLS, Path(citations_csv).name, ("ai", "qid", "url"))
         for row in crow:
             g = lambda k: row.get(CITE_COLS[k], "").strip()  # noqa: E731
-            key = index.get((g("ai"), g("qid")))
+            # The citation log has no attempt column: match by AI, question and time first (review finding 8).
+            key = index.get((g("ai"), g("qid"), g("time"))) or index.get((g("ai"), g("qid")))
             if key is None:
                 continue
             url, special, collapsed = g("url"), "", 0

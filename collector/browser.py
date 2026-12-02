@@ -34,6 +34,22 @@ class BrowserWorker:
         self._thread.start()
 
     def _loop(self) -> None:
+        try:
+            self._run_loop()
+        except Exception as e:  # noqa: BLE001 - browser could not start: fail every waiting call
+            self.startup_error = e
+            self._drain(e)
+
+    def _drain(self, error: Exception) -> None:
+        while True:
+            try:
+                item = self._q.get_nowait()
+            except queue.Empty:
+                return
+            if item is not None:
+                item[1].set_exception(RuntimeError(f"browser unavailable: {error}"))
+
+    def _run_loop(self) -> None:
         from playwright.sync_api import sync_playwright
 
         with sync_playwright() as pw:
@@ -62,8 +78,12 @@ class BrowserWorker:
             self._thread.join(timeout=20)
 
     # ---- calls --------------------------------------------------------------------------------------
+    startup_error: Exception | None = None
+
     def call(self, fn: Callable[["BrowserWorker"], object], timeout: float = 300) -> object:
         self.start()
+        if self.startup_error is not None:
+            raise RuntimeError(f"browser unavailable: {self.startup_error}")
         fut: Future = Future()
         self._q.put((fn, fut))
         return fut.result(timeout=timeout)

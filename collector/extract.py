@@ -43,11 +43,31 @@ def soup_of(html: str) -> BeautifulSoup:
     return BeautifulSoup(html, "lxml")
 
 
-def detect_block(html: str, url: str = "") -> tuple[str, str] | None:
-    low = (html[:200_000] + " " + url).lower()
+BLOCK_ELEMENTS = ("iframe[src*='recaptcha']", "div.g-recaptcha", "#captcha-form", "form#challenge-form",
+                  "#challenge-stage", "#cf-challenge-running", "iframe[src*='challenges.cloudflare.com']")
+
+
+def detect_block(html: str, url: str = "", answer_selector: str = "") -> tuple[str, str] | None:
+    """Bot checks, usage limits and login walls, judged from the page around the answer only.
+
+    Answer text and scripts are excluded, so an answer that merely mentions "rate limit" or a
+    page that loads a reCAPTCHA script is not mistaken for a block (review finding 3)."""
+    if "/sorry/" in (url or ""):
+        return "blocked_captcha", "Google bot check page (/sorry/)"
+    soup = soup_of(html[:400_000])
+    for sel in BLOCK_ELEMENTS:
+        if soup.select_one(sel):
+            return "blocked_captcha", f"bot check element ({sel})"
+    for bad in soup.select("script, style, noscript, template"):
+        bad.decompose()
+    if answer_selector:
+        for sel in answer_selector.split(","):
+            for el in soup.select(sel.strip()):
+                el.decompose()
+    low = soup.get_text(" ", strip=True).lower()
     for m in BLOCK_MARKERS:
         if m in low:
-            return "blocked_captcha", f"bot check detected ({m})"
+            return "blocked_captcha", f"bot check text ({m})"
     for m in RATE_MARKERS:
         if m in low:
             return "rate_limited", f"usage limit message ({m})"

@@ -39,7 +39,7 @@ class Adapter:
 
     # ---- pure extraction ----------------------------------------------------------------------
     def extract(self, html: str, url: str = "") -> Extraction:
-        blocked = detect_block(html, url)
+        blocked = detect_block(html, url, self.answer_selector)
         if blocked:
             return Extraction(status=blocked[0], status_reason=blocked[1])
         return self._extract(soup_of(html))
@@ -88,7 +88,7 @@ class Adapter:
         deadline = time.monotonic() + cfg.max_seconds
         last_len, stable_since = -1, None
         while time.monotonic() < deadline:
-            if detect_block(page.content(), page.url):
+            if detect_block(page.content(), page.url, self.answer_selector):
                 return True
             n = self.answer_length(page)
             generating = self.is_generating(page)
