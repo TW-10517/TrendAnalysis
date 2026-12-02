@@ -321,15 +321,15 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-NF4
 - **Priority:** P1
 - **Depends on:** T-001
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (s2) vitest 10 passed (sidebar groups, nav list, header routing, filter bar on/off per route, comparable-only toggle, KpiCard + TableCard + ChartCard); npm run build + oxlint clean
 - **Expected outcome:** Shared layout and components matching the UI mockup.
 - **Acceptance criteria:**
-  - [ ] Sidebar (ANALYZE / OPERATE groups, Next run card), header, filter bar match the mockup
-  - [ ] Design tokens from ARCHITECTURE.md as Tailwind theme values
-  - [ ] Reusable KPI card (value, change, range, n), chart card, table card with Export button
-  - [ ] Responsive: sidebar stacks on narrow screens
-- **Approach / notes:** to be written when the task starts
+  - [x] Sidebar (ANALYZE / OPERATE groups, Next run card), header, filter bar match the mockup
+  - [x] Design tokens from ARCHITECTURE.md as Tailwind theme values
+  - [x] Reusable KPI card (value, change, range, n), chart card, table card with Export button
+  - [x] Responsive: sidebar stacks on narrow screens (`flex-col md:flex-row`)
+- **Approach / notes:** `frontend/src/components/` holds the shell: `Sidebar`, `Header`, `FilterBar`, `Layout` and the `cards/` family (`Card`, `KpiCard`, `ChartCard`, `TableCard`). Routing uses `react-router-dom` (BrowserRouter + nested `<Layout />` route; one `<Placeholder />` per screen pointing at the task that will build it). Nav structure in `lib/nav.ts`; tokens stay in `src/index.css` (`@theme`). Filter bar is hidden on OPERATE routes (`/run`, `/questions`, `/reports`, `/settings`).
 
 ### T-019 · Overview screen
 - **Epic:** E5 Frontend

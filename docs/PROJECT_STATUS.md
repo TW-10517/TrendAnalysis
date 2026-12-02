@@ -1,6 +1,6 @@
 # Project Status
 
-As of: 2026-12-02 (build session 2) · Current phase: P4 API and export (in progress)
+As of: 2026-12-02 (build session 2) · Current phase: P5 Frontend (in progress)
 
 ## Summary
 
@@ -11,7 +11,7 @@ As of: 2026-12-02 (build session 2) · Current phase: P4 API and export (in prog
 | Blocked | 1 task (T-003: November CSV files needed) |
 | Phase gates | P1 CONDITIONAL PASS, P2 CONDITIONAL PASS, P3–P6 not reviewed |
 | Open bugs (critical / high / other) | 0 / 0 / 0 |
-| Last test run | 2026-12-02 (session 2): pytest 136 passed, vitest 1 passed, build and lint clean |
+| Last test run | 2026-12-02 (session 2): pytest 136 passed, vitest 10 passed, build and lint clean |
 
 Implemented is not verified: most P1–P2 code is tested in the development workspace with sample data and a fake browser, and still needs the checks on the Windows PC and live AI pages listed below.
 
@@ -41,6 +41,6 @@ RISK-001 terms of service (legal answer pending), RISK-002 bot checks, RISK-005 
 
 ## Next recommended actions
 
-1. P5 frontend: T-018 shell from the mockup, then T-019 Overview (first screen wired to /api/kpis + /api/citations/top). P4 backend (T-014..T-017) is CODE COMPLETE; P5 can start.
+1. P5 frontend: T-019 Overview wired to /api/kpis + /api/citations/top, then T-020 Run survey. T-018 shell is CODE COMPLETE (sidebar, header, filter bar, KPI/Chart/Table cards, nested routing, placeholders for every screen).
 2. Business: provide the November CSV files (unblocks T-003 and the T-012 re-label baseline); start T-031 (legal).
 3. Once CSVs land: T-012 re-label November as baseline, then T-030 analyser accuracy check.

@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-02 (build session 2)
+- T-018 frontend shell (P5 start): react-router-dom routing with a shared `<Layout />`, `Sidebar` (ANALYZE / OPERATE groups + Next run card), `Header`, `FilterBar` (month / AI / group / comparable-only; hidden on OPERATE routes), and reusable cards: `Card`, `KpiCard` (value, change, range, n, notable flag), `ChartCard`, `TableCard` (with optional Export button). Design tokens from ARCHITECTURE.md live in `src/index.css` as a Tailwind v4 `@theme` block. One `<Placeholder />` per screen points at the task that will build it.
+- 10 vitest cases in `frontend/src/test/shell.test.tsx` + 1 updated smoke; `npm run build` and `oxlint` clean.
+
 - T-017 monthly PDF / PPTX report: new `backend/reporting.py` assembles the 12-item bundle (cover, exec summary, headline KPIs, month-over-month, by AI, brand share, use-case heatmap, top URLs, citation types, site actions, risks, methodology). `backend/api/reports.py` exposes `GET /api/reports/{id}` for the JSON bundle, `POST /api/reports/{id}/summary/draft` for a numbers-only draft, `PUT /api/reports/{id}/summary` to save an edited summary, and `GET /api/reports/{id}/{pdf|pptx}` for the rendered files. PDF via reportlab, PPTX via python-pptx. Summary is stored in the Setting table (`report:{run_id}:summary`) so it survives between requests but is not append-only.
 - 9 new tests in `tests/test_p4_reports.py`. Full suite: 136 passed (was 127).
 

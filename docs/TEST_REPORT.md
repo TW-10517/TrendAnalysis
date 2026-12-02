@@ -28,6 +28,8 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | Full suite after T-016 | `.venv\Scripts\python -m pytest -q` | 127 | 0 | 0 | +9 from 118 |
 | 2026-12-02 (s2) | T-017 PDF / PPTX reports | `.venv\Scripts\python -m pytest tests/test_p4_reports.py -q` | 9 | 0 | 0 | 12-item bundle, draft summary from numbers only, summary PUT round-trip, PDF magic + filename, PPTX re-opens through python-pptx with 12 slides + is a valid OOXML zip, edited summary reaches both renders, 404 on unknown run |
 | 2026-12-02 (s2) | Full suite after T-017 | `.venv\Scripts\python -m pytest -q` | 136 | 0 | 0 | +9 from 127 |
+| 2026-12-02 (s2) | T-018 frontend shell | `npx vitest run` | 10 | 0 | 0 | Sidebar ANALYZE/OPERATE groups + Next run card, every nav link present, header reflects the active route, filter bar shows on analysis routes and hides on OPERATE routes, comparable-only toggle, KpiCard/TableCard/ChartCard rendering + Export button |
+| 2026-12-02 (s2) | T-018 build + lint | `npm run build`; `npx oxlint` | — | 0 | 0 | tsc + vite build pass; oxlint clean |
 
 ## Outstanding failures
 
