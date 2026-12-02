@@ -2,6 +2,7 @@
 
 | ID | Severity | Title | Status | Found | Fixed | Verified |
 | --- | --- | --- | --- | --- | --- | --- |
+| BUG-016 | high | Frontend shell rendered a blank page because `App.tsx` nested a second `<BrowserRouter>` inside the one in `main.tsx` | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-015 | high | "モデル" (the Japanese word "model") was counted as Dell | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-004 | medium | "VRAM 16GB" also read as 16 GB of RAM | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-003 | medium | scripts\start.cmd shows an error on the PC | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
@@ -9,6 +10,14 @@
 | BUG-001 | low | tracker.py crashes when a note contains a backslash | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 
 ## Details
+
+### BUG-016 · Frontend shell rendered a blank page (nested Routers)
+- **Severity:** high (T-018 could not be used at all)
+- **Steps to reproduce:** Start the backend after building the frontend (`scripts\start.cmd`), open http://127.0.0.1:8765 in a browser.
+- **Expected vs actual:** Expected the sidebar + Overview placeholder. Actual: an empty page. The browser console threw "You cannot render a <Router> inside another <Router>. You should never have more than one in your app.", so React unmounted the root and left nothing in `#root`. The vitest suite wrapped the shell in `MemoryRouter` itself, so the bug never surfaced there.
+- **Root cause:** `main.tsx` (from T-001) already wrapped `<App />` in `<BrowserRouter>`. The new `App.tsx` from T-018 added a second `<BrowserRouter>` around its `<Routes>`.
+- **Fix:** Removed the extra `<BrowserRouter>` from `App.tsx`; kept the one in `main.tsx`. Updated the smoke test to wrap `<App />` in `<MemoryRouter>` since it is no longer self-contained.
+- **Verification:** Executed the production bundle in jsdom — root now contains 5202 chars with "ANALYZE" and "Overview" present. Live backend reload on http://127.0.0.1:8765 serves the fixed bundle (`index-BMh3_zTt.js`).
 
 ### BUG-001 · tracker.py crashes when a note contains a backslash
 - **Severity:** low (internal tool)
