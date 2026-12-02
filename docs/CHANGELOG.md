@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-02 (build session 2)
+- T-015 corrections and published snapshots: new `backend/api/overrides.py` (POST/GET /api/overrides, whitelists response_label fields, idempotent replace by natural key + field) and `backend/api/publish.py` (POST /api/runs/{id}/publish → append-only PublishedReport; GET /api/runs/{id}/published, GET /api/published/{id}). Overrides survive re-labelling because `analysis/kpis.dataset` reads them by natural key and applies them on top of whichever AnalysisRun is current. Published snapshots are immutable (append-only listener on PublishedReport) — a later correction creates a new draft via `/api/kpis`, not a mutation. Fixed a latent bug in `backend/api/deps.py` where the shared DB dependency never committed, so every POST was rolled back.
+- 9 new tests in `tests/test_p4_corrections.py`. Full suite: 118 passed (was 109).
+
 - T-014 API endpoints and filters (P4 start): new `backend/api/` package. Routers under `/api`: runs, questions, responses, kpis (+ compare, breakdown), citations (top, types), sites (+ driving), settings (brands, unapproved, domains, ai-targets, products). Shared filter schema in `backend/api/filters.py`: months, compare_month, ai, group, question, tag, brand, interpretation, citation_type, site_category, collector_mode, comparable_only. Server binding to 127.0.0.1 is unchanged (`config.HOST`). `comparable_only` is plumbed through but not applied yet; this is noted in TASK_TRACKER and must be implemented before T-014 is VERIFIED.
 - 24 new API tests in `tests/test_p4_api.py` (one seeded fixture covering 4 responses across 3 AIs and 3 question groups). Full suite: 109 passed (was 85).
 - Re-fixed BUG-003 regression: `scripts/start.cmd` had been simplified to `start "" http://...` before the server was ready; restored the wait-for-/health opener (now always-on inside `backend/__main__.py`, no `--open` flag) and the `.venv` existence check in `start.cmd`.

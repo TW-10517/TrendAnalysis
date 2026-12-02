@@ -22,6 +22,8 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | Full suite after T-013 | `.venv\Scripts\python -m pytest -q` | 85 | 0 | 0 | +18 from 67 baseline (5 brand cases + 13 site tests) |
 | 2026-12-02 (s2) | T-014 API endpoints | `.venv\Scripts\python -m pytest tests/test_p4_api.py -q` | 24 | 0 | 0 | /api/runs, /api/questions, /api/responses with every filter (ai, group, question, brand, interpretation, months), /api/citations/{top,types}, /api/kpis + /api/kpis/compare error path, /api/sites + /api/sites/driving, /api/settings/{brands,domains,ai-targets}, 127.0.0.1 binding |
 | 2026-12-02 (s2) | Full suite after T-014 | `.venv\Scripts\python -m pytest -q` | 109 | 0 | 0 | +24 from 85 |
+| 2026-12-02 (s2) | T-015 corrections and published snapshots | `.venv\Scripts\python -m pytest tests/test_p4_corrections.py -q` | 9 | 0 | 0 | create/list overrides, field whitelist, unknown-response rejection, idempotent replace, survival across a new AnalysisRun, publish freezes a snapshot a later override cannot mutate, missing-analysis-run 400, missing-run 404 |
+| 2026-12-02 (s2) | Full suite after T-015 | `.venv\Scripts\python -m pytest -q` | 118 | 0 | 0 | +9 from 109 |
 
 ## Outstanding failures
 

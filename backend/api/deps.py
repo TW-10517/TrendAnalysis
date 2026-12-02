@@ -12,5 +12,9 @@ def db(request: Request) -> Iterator[Session]:
     s = factory()
     try:
         yield s
+        s.commit()
+    except Exception:
+        s.rollback()
+        raise
     finally:
         s.close()

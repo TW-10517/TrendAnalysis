@@ -7,10 +7,10 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 18 |
+| BACKLOG | 17 |
 | READY | 1 |
 | IN PROGRESS | 0 |
-| CODE COMPLETE | 5 |
+| CODE COMPLETE | 6 |
 | TESTING | 5 |
 | VERIFIED | 2 |
 | DONE | 0 |
@@ -34,7 +34,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-012 | Re-label November baseline | E3 Analysis | P1 | T-011 | BACKLOG |
 | T-013 | Cited-site survey | E3 Analysis | P1 | T-009 | CODE COMPLETE |
 | T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | CODE COMPLETE |
-| T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | BACKLOG |
+| T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | CODE COMPLETE |
 | T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | BACKLOG |
 | T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | BACKLOG |
 | T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | BACKLOG |
@@ -277,14 +277,14 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F9, REQ-F10
 - **Priority:** P1
 - **Depends on:** T-014
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (session 2): 9 tests in tests/test_p4_corrections.py pass: create/list override, field whitelist, unknown-response rejection, idempotent replace on same (key, field), survival across a new AnalysisRun, publish freezes a snapshot that a later override cannot mutate, publish without an analysis run 400s, publish on unknown run 404s.
 - **Expected outcome:** Human corrections that survive re-labelling; frozen published reports.
 - **Acceptance criteria:**
-  - [ ] Overrides keyed by natural keys; a re-label keeps them applied (tested)
-  - [ ] Publish copies every KPI value, n and range into published_reports
-  - [ ] A later correction creates a new draft and never changes a published report (tested)
-- **Approach / notes:** to be written when the task starts
+  - [x] Overrides keyed by natural keys; a re-label keeps them applied (tested)
+  - [x] Publish copies every KPI value, n and range into published_reports
+  - [x] A later correction creates a new draft and never changes a published report (tested)
+- **Approach / notes:** backend/api/overrides.py (POST /api/overrides whitelists response_label fields, replaces on same (target, natural_key, field) rather than appending). backend/api/publish.py (POST /api/runs/{id}/publish writes an append-only PublishedReport whose payload holds `kpis`, `n` and `compare` branch). Fixed a side issue in backend/api/deps.py: the shared DB dependency was closing the session without committing, so every POST was rolled back.
 
 ### T-016 · Table, CSV, Excel and ZIP export
 - **Epic:** E4 API and export

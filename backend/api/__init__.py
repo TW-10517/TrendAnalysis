@@ -10,6 +10,9 @@ from fastapi import FastAPI
 
 
 def register(app: FastAPI) -> None:
-    from . import citations, kpis, questions, responses, runs, settings, sites
-    for module in (runs, questions, responses, kpis, citations, sites, settings):
+    from . import (
+        citations, kpis, overrides, publish, questions, responses, runs, settings, sites,
+    )
+    for module in (runs, questions, responses, kpis, citations, sites,
+                   settings, overrides, publish):
         app.include_router(module.router, prefix="/api")
