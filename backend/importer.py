@@ -13,6 +13,7 @@ Every file is validated before anything is written; an invalid folder imports no
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -76,6 +77,7 @@ class ResponseRecord(BaseModel):
     html: str = ""
     collected_at: datetime | None = None
     collector_mode: str = "import"
+    capture_id: str = ""  # ties citations to this capture (review finding 4)
 
     @field_validator("status")
     @classmethod
@@ -104,6 +106,7 @@ class CitationRecord(BaseModel):
     special: Literal["", "no_sources", "url_not_shown", "collapsed"] = ""
     collapsed_count: int = 0
     citation_type: str = ""
+    capture_id: str = ""
 
 
 class CalibrationRecord(BaseModel):
@@ -123,16 +126,40 @@ def _read_jsonl(path: Path, model, problems: list[str]) -> list:
     out = []
     if not path.exists():
         return out
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    last = max((i for i, l in enumerate(lines) if l.strip()), default=-1)
+    for n, line in enumerate(lines, start=1):
         if not line.strip():
             continue
         try:
             out.append(model.model_validate_json(line))
         except ValidationError as e:
+            if n - 1 == last and not line.rstrip().endswith("}"):
+                continue  # half-written last line from a crash: ignored, the item is collected again
+
             for err in e.errors():
                 loc = ".".join(str(x) for x in err["loc"])
                 problems.append(f"{path.name}:{n} {loc}: {err['msg']}")
     return out
+
+
+def _dedupe(responses: list) -> list:
+    """Keep the last record per key (a repeated capture replaces the earlier one; review finding 1)."""
+    by_key = {}
+    for r in responses:
+        by_key.pop(r.key, None)
+        by_key[r.key] = r
+    return list(by_key.values())
+
+
+def _inside(folder: Path, rel: str) -> bool:
+    """True if rel stays inside folder on every OS (review finding 6: '/x' and 'C:x' on Windows)."""
+    if not rel or "\\" in rel or ":" in rel or rel.startswith(("/", "\\")):
+        return False
+    try:
+        return (Path(folder) / rel).resolve().is_relative_to(Path(folder).resolve())
+    except (OSError, ValueError):
+        return False
 
 
 def validate_folder(folder: Path, session: Session):
@@ -149,7 +176,7 @@ def validate_folder(folder: Path, session: Session):
             problems += [f"manifest.json {'.'.join(map(str, x['loc']))}: {x['msg']}" for x in e.errors()]
     if not (folder / "responses.jsonl").exists():
         problems.append("responses.jsonl is missing")
-    responses = _read_jsonl(folder / "responses.jsonl", ResponseRecord, problems)
+    responses = _dedupe(_read_jsonl(folder / "responses.jsonl", ResponseRecord, problems))
     citations = _read_jsonl(folder / "citations.jsonl", CitationRecord, problems)
     calibration = _read_jsonl(folder / "calibration.jsonl", CalibrationRecord, problems)
 
@@ -176,10 +203,14 @@ def validate_folder(folder: Path, session: Session):
             problems.append(f"responses.jsonl {r.key}: duplicate AI/question/attempt {combo}")
         combos.add(combo)
         for rel in (r.screenshot, r.html):
-            if rel and not (folder / rel).exists():
-                problems.append(f"responses.jsonl {r.key}: file not found {rel}")
-            if rel and (".." in Path(rel).parts or Path(rel).is_absolute()):
+            if not rel:
+                continue
+            if not _inside(folder, rel):
                 problems.append(f"responses.jsonl {r.key}: unsafe path {rel}")
+            elif not (folder / rel).exists():
+                problems.append(f"responses.jsonl {r.key}: file not found {rel}")
+    captures = {r.key: r.capture_id for r in responses}
+    citations = [c for c in citations if c.response_key not in captures or c.capture_id == captures[c.response_key]]
     for c in citations:
         if c.response_key not in keys:
             problems.append(f"citations.jsonl: unknown response_key {c.response_key}")
@@ -289,13 +320,26 @@ def write_folder(folder: Path, manifest: RunManifest, responses: list[ResponseRe
 
 
 def append_record(folder: Path, name: str, record: BaseModel) -> None:
-    """Append one record immediately (collectors save after every answer)."""
+    """Append one record and flush it to disk (collectors save after every answer)."""
     with open(Path(folder) / name, "a", encoding="utf-8") as f:
         f.write(record.model_dump_json() + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def read_lines(path: Path) -> list[dict]:
+    """Parsed JSONL lines, skipping a half-written line left by a crash (review finding 2)."""
+    out = []
+    if not Path(path).exists():
+        return out
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return out
 
 
 def load_keys(folder: Path) -> set[str]:
-    p = Path(folder) / "responses.jsonl"
-    if not p.exists():
-        return set()
-    return {json.loads(l)["key"] for l in p.read_text(encoding="utf-8").splitlines() if l.strip()}
+    return {r["key"] for r in read_lines(Path(folder) / "responses.jsonl") if "key" in r}

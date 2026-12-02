@@ -10,7 +10,7 @@ class GoogleModeAdapter(Adapter):
     name = "Google AI Mode"
     home_url = "https://www.google.co.jp/search?q={q}&udm=50&hl=ja&gl=jp"
     own_hosts = ("google.com", "google.co.jp", "gstatic.com", "googleusercontent.com")
-    answer_selector = "[data-subtree='aimc'], [data-container-id='main-col'], main"
+    answer_selector = "[data-subtree='aimc'], [data-container-id='main-col']"  # no generic 'main' fallback (review finding 10)
     wait = WaitConfig(max_seconds=90, stable_seconds=3)
 
     def _extract(self, soup) -> Extraction:

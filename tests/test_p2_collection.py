@@ -156,7 +156,15 @@ def test_assisted_capture_resume_and_finish(factory, tmp_path, fixtures):
         assert s.scalar(select(Citation).where(Citation.response_id == resp[0].id)) is not None
 
 
+def allow(factory, ai_id, *modes):
+    from backend.models import AITarget
+    with factory() as s:
+        s.get(AITarget, ai_id).allowed_modes = list(modes)
+        s.commit()
+
+
 def test_automatic_loop_stops_ai_on_block(factory, tmp_path):
+    allow(factory, "A1", "assisted", "automatic")
     results = [Extraction(text="a1"), Extraction(status="blocked_captcha", status_reason="bot check"), Extraction(text="never")]
     rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""), adapters={"A1": FakeAdapter("A1", results)}, pause=(0, 0))
     run_id = rc.create_run("2026-12", "auto", ["Q01", "Q02"], {"A1": "automatic"}, attempts={"A": 1})
@@ -171,3 +179,108 @@ def test_unknown_question_rejected(factory, tmp_path):
     rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
     with pytest.raises(ValueError):
         rc.create_run("2026-12", "x", ["Q99"], {"A1": "assisted"})
+
+
+# ---- regression tests for the P1-P2 code review (2026-12-02) ------------------------------------
+def test_review1_double_capture_does_not_block_finish(factory, tmp_path, fixtures):
+    rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(page(fixtures, "chatgpt.html")))
+    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "assisted"}, attempts={"A": 1})
+    item = rc.plan(run_id)[0]
+    rc.record(run_id, item, Extraction(text="a"), "assisted")
+    rc.record(run_id, item, Extraction(text="b"), "assisted")  # second click: ignored
+    lines = (rc.folder(run_id) / "responses.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+    # even a duplicate written by older code imports (last one wins)
+    with open(rc.folder(run_id) / "responses.jsonl", "a", encoding="utf-8") as f:
+        f.write(lines[0].replace('"text":"a"', '"text":"c"') + "\n")
+    rc.finish(run_id)
+    with factory() as s:
+        assert [r.text for r in s.scalars(select(Response).where(Response.run_id == run_id))] == ["c"]
+
+
+def test_review1_capture_refused_while_automatic_runs(factory, tmp_path):
+    import threading
+    allow(factory, "A1", "assisted", "automatic")
+    rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
+    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "automatic"}, attempts={"A": 1})
+    rc._threads[run_id] = threading.Thread(target=lambda: threading.Event().wait(1))
+    rc._threads[run_id].start()
+    with pytest.raises(RuntimeError, match="stop it before capturing"):
+        rc.assisted_capture(run_id, "A1")
+
+
+def test_review2_half_written_line_does_not_break_resume(factory, tmp_path):
+    rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
+    run_id = rc.create_run("2026-12", "t", ["Q01", "Q02"], {"A1": "assisted"}, attempts={"A": 1})
+    rc.record(run_id, rc.plan(run_id)[0], Extraction(text="ok"), "assisted")
+    with open(rc.folder(run_id) / "responses.jsonl", "a", encoding="utf-8") as f:
+        f.write('{"key": "A1-Q02-1", "ai_id": "A1", "quest')  # power cut mid-write
+    assert [i.key for i in rc.pending(run_id)] == ["A1-Q02-1"]
+    assert rc.progress(run_id)["per_ai"]["A1"]["done"] == 1
+    rc.finish(run_id)  # the half line is ignored at import
+
+
+def test_review3_answer_text_cannot_set_block_status(fixtures):
+    html = page(fixtures, "chatgpt.html").replace("AI用途なら", "利用回数の上限に達しました。rate limit の話。AI用途なら")
+    html = html.replace("<main>", '<main><script src="https://www.google.com/recaptcha/api.js"></script>')
+    assert ADAPTERS["A1"].extract(html).status == "ok"
+    assert detect_block('<div class="g-recaptcha"></div>')[0] == "blocked_captcha"
+    assert detect_block("<p>x</p>", "https://www.google.co.jp/sorry/index")[0] == "blocked_captcha"
+
+
+def test_review4_orphan_citations_from_a_crash_are_dropped(factory, tmp_path):
+    from backend.importer import CitationRecord, append_record
+    rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
+    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "assisted"}, attempts={"A": 1})
+    append_record(rc.folder(run_id), "citations.jsonl",
+                  CitationRecord(response_key="A1-Q01-1", position=1, url="https://old.example/", capture_id="dead"))
+    from collector.extract import ExtractedCitation
+    rc.record(run_id, rc.plan(run_id)[0], Extraction(text="a", citations=[ExtractedCitation(1, "https://new.example/")]), "assisted")
+    rc.finish(run_id)
+    with factory() as s:
+        assert [c.url_raw for c in s.scalars(select(Citation))] == ["https://new.example/"]
+
+
+def test_review5_malformed_url_does_not_break_import():
+    from analysis.urls import canonicalize, domain_of
+    assert canonicalize("https://x.com:99999/a") == "https://x.com:99999/a"
+    assert domain_of("https://x.com:abc/") == "x.com"  # host is still readable; only .port raised
+
+
+@pytest.mark.parametrize("rel", ["/Windows/win.ini", "C:secret.txt", "..\\..\\x", "../x", "a/../../x"])
+def test_review6_unsafe_paths_rejected(rel, tmp_path):
+    from backend.importer import _inside
+    assert not _inside(tmp_path, rel)
+    assert _inside(tmp_path, "screenshots/a.png")
+
+
+def test_review7_run_validation(factory, tmp_path):
+    rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
+    with factory() as s:
+        before = s.query(Run).count()
+    for modes in ({"A1": "auto"}, {"A1": "automatic"}, {"ZZ": "assisted"}):
+        with pytest.raises(ValueError):
+            rc.create_run("2026-12", "t", ["Q01"], modes)
+    with pytest.raises(Exception):
+        rc.create_run("Dec", "t", ["Q01"], {"A1": "assisted"})
+    with factory() as s:
+        assert s.query(Run).count() == before  # nothing half-created
+    with pytest.raises(ValueError, match="does not exist"):
+        rc.start_automatic(999)
+    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "assisted"}, attempts={"A": 1})
+    rc.finish(run_id)
+    with pytest.raises(ValueError, match="only collecting runs"):
+        rc.start_automatic(run_id)
+
+
+def test_review9_browser_start_failure_fails_fast():
+    from collector.browser import BrowserWorker
+    w = BrowserWorker()
+    w.startup_error = RuntimeError("no chrome")
+    with pytest.raises(RuntimeError, match="browser unavailable"):
+        w.call(lambda w: 1, timeout=1)
+
+
+def test_review10_ai_mode_needs_its_own_container():
+    ex = ADAPTERS["A3b"].extract("<html><body><main><p>普通の検索結果</p></main></body></html>")
+    assert ex.status == "parse_failed"

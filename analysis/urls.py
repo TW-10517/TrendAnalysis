@@ -55,7 +55,10 @@ def canonicalize(url: str) -> str:
     host = (parts.hostname or "").lower()
     if host.startswith("www."):
         host = host[4:]
-    port = parts.port
+    try:
+        port = parts.port
+    except ValueError:  # malformed port: keep the raw URL (review finding 5)
+        return url
     netloc = host if port in (None, 80, 443) else f"{host}:{port}"
     query = [
         (k, v)
@@ -70,7 +73,10 @@ def canonicalize(url: str) -> str:
 
 
 def domain_of(url: str) -> str:
-    host = (urlsplit(url).hostname or "").lower()
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
     return host[4:] if host.startswith("www.") else host
 
 
