@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Design tokens from the approved mockup (docs/ARCHITECTURE.md). */
+@theme {
+  --font-sans: "Inter", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  --color-page: #F7F8FA;
+  --color-surface: #FFFFFF;
+  --color-line: #E4E7EC;
+  --color-line-soft: #F2F4F7;
+  --color-ink: #101828;
+  --color-ink-2: #344054;
+  --color-ink-3: #475467;
+  --color-muted: #667085;
+  --color-faint: #98A2B3;
+  --color-accent: #0F766E;
+  --color-accent-hover: #115E59;
+  --color-accent-tint: #E6F4F2;
+  --color-galleria: #0D9488;
+  --color-galleria-2: #99D5CE;
+  --color-mouse: #2563EB;
+  --color-other: #D0D5DD;
+  --color-heat-1: #0F766E;
+  --color-heat-2: #5FBFB3;
+  --color-heat-3: #CDEBE7;
+  --color-heat-0: #F2F4F7;
+  --color-alert: #B42318;
+  --color-alert-tint: #FEF3F2;
+  --color-warn: #B54708;
+  --color-warn-tint: #FFFAEB;
+  --radius-card: 8px;
+}
+
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--color-page); color: var(--color-ink); font-family: var(--font-sans); font-size: 14px; }
+.tabular { font-variant-numeric: tabular-nums; }
