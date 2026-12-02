@@ -1,0 +1,48 @@
+# Bug Tracker
+
+| ID | Severity | Title | Status | Found | Fixed | Verified |
+| --- | --- | --- | --- | --- | --- | --- |
+| BUG-004 | medium | "VRAM 16GB" also read as 16 GB of RAM | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
+| BUG-003 | medium | scripts\start.cmd shows an error on the PC | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
+| BUG-002 | medium | Model check fails with 404: configured "qwen2.5" is read by Ollama as "qwen2.5:latest" | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
+| BUG-001 | low | tracker.py crashes when a note contains a backslash | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
+
+## Details
+
+### BUG-001 · tracker.py crashes when a note contains a backslash
+- **Severity:** low (internal tool)
+- **Steps to reproduce:**
+  1. `python scripts/tracker.py set T-010 "CODE COMPLETE" --note "scripts\\check-model.cmd"`
+- **Expected:** status and note updated
+- **Actual:** `re.PatternError: bad escape \\c`
+- **Root cause:** user text was used as a regex replacement template
+- **Fix:** replacements passed as functions, so text is inserted literally
+- **Verification:** same command succeeds and the note shows the backslash
+
+### BUG-002 · Model check fails with 404 on the run PC
+- **Severity:** medium (blocks analysis on the PC)
+- **Steps to reproduce:**
+  1. On the PC with qwen2.5:7b and qwen2.5:3b installed, run `scripts\check-model.cmd`
+- **Expected:** the model answers in JSON
+- **Actual:** `HTTPStatusError: 404 Not Found` for /api/chat
+- **Root cause:** the default model name had no tag; Ollama resolves an untagged name to `:latest`, which is not installed. The pre-check compared names without tags, so it did not catch it.
+- **Fix:** default model `qwen2.5:7b`; the client resolves an untagged name to an installed tag (prefers 7b) and reports HTTP errors with Ollama's message.
+- **Verification:** 2 new tests pass in the workspace; re-run of scripts\check-model.cmd on the PC passed (user report, 2026-12-02).
+
+### BUG-003 · scripts\start.cmd shows an error on the PC
+- **Severity:** medium (app cannot be opened)
+- **Steps to reproduce:** run `scripts\start.cmd` on the PC
+- **Expected:** server starts and the dashboard opens
+- **Actual:** an error is shown (exact message not yet received)
+- **Root cause:** suspected: the browser was opened before the server was ready, giving a connection error. To confirm with the message.
+- **Fix:** `python -m backend --open` opens the browser only after /health answers; start.cmd checks for the venv and pauses on failure so the message stays visible.
+- **Verification:** server start and GET / tested in the workspace; on the PC start.cmd now opens the dashboard (user screenshot, 2026-12-02). Exact original message was not captured.
+
+### BUG-004 · "VRAM 16GB" also read as 16 GB of RAM
+- **Severity:** medium (wrong recommended-spec data)
+- **Steps to reproduce:** `specs("VRAM 16GB、メモリ 32GB")`
+- **Expected:** ram_gb [32]
+- **Actual:** ram_gb [16, 32]
+- **Root cause:** the RAM pattern matched the "RAM" inside "VRAM"
+- **Fix:** `(?<!V)RAM` in analysis/labels.py
+- **Verification:** test_specs_full_width_and_units passes

@@ -1,0 +1,25 @@
+# Test Report
+
+Record only tests that were actually run.
+
+| Date | Scope | Command | Passed | Failed | Skipped | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-02 | P1 backend (T-001–T-003) | `python -m pytest -q` | 18 | 0 | 0 | Run in the development workspace (Linux, Python 3.13), not yet on the Windows PC |
+| 2026-12-02 | P1 frontend (T-001) | `npx vitest run`; `npm run build`; `npx oxlint` | 1 | 0 | 0 | Build and lint clean |
+| 2026-12-02 | T-008 brands | `python -m pytest -q` | 51 (cumulative) | 0 | 0 | Japanese snippet cases for brand matching and ranking |
+| 2026-12-02 | T-011 KPIs + Code Simplifier pass on analysis/ | `python -m pytest -q` | 67 (cumulative) | 0 | 0 | First run: 1 failure from a wrong reference value in the test; corrected to SciPy's 0.070729. All 67 pass again after simplification |
+| 2026-12-02 | T-009 labels and pipeline | `python -m pytest -q` | 60 (cumulative) | 0 | 0 | First run: 2 failures, 1 real bug (BUG-004) and 1 wrong test expectation; both fixed |
+| 2026-12-02 | App start on the PC (BUG-003 fix) | `scripts\start.cmd` | 1 | 0 | 0 | Dashboard placeholder opens at http://127.0.0.1:8765 |
+| 2026-12-02 | Model check on the PC after BUG-002 fix | `scripts\check-model.cmd` | 1 | 0 | 0 | qwen2.5:7b answered in JSON (user report; answer time not recorded) |
+| 2026-12-02 | All backend tests on the Windows PC | `scripts\test.cmd` | 37 | 0 | 0 | Evidence: .pytest_cache on the PC lists 37 tests and no failures; frontend test output not seen |
+| 2026-12-02 | T-010 on the PC | `scripts\check-model.cmd` | 0 | 1 | 0 | Setup ran; Ollama reachable; 4 models listed; /api/chat returned 404 (BUG-002) |
+| 2026-12-02 | T-010 fix | `python -m pytest -q` | 37 (cumulative) | 0 | 0 | BUG-002 fix tested with a mocked Ollama |
+| 2026-12-02 | T-010 LLM client | `python -m pytest -q` | 35 (cumulative) | 0 | 0 | Ollama mocked; real model check pending on the PC (scripts\check-model.cmd) |
+| 2026-12-02 | P2 collection (T-004–T-007) | `python -m pytest -q` | 31 (cumulative) | 0 | 0 | Adapters tested on synthetic saved pages; browser replaced by a fake. Real sites untested (T-029) |
+
+## Outstanding failures
+
+| Test | Since | Linked bug |
+| --- | --- | --- |
+| November import against real files (T-003) | 2026-12-02 | Not a bug: waiting for the November CSV files |
+| Adapters against live AI pages (T-006, T-029) | 2026-12-02 | Not a bug: needs the Windows PC and the legal answer |

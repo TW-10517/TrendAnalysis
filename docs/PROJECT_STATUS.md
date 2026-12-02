@@ -1,0 +1,45 @@
+# Project Status
+
+As of: 2026-12-02 (build session 1) · Current phase: P3 Analysis (next)
+
+## Summary
+
+| Measure | Value |
+| --- | --- |
+| Verified completion | 3% (1 of 32 tasks VERIFIED or DONE) |
+| Implemented, not yet verified | 5 tasks (T-001, T-004, T-006 TESTING; T-005, T-007 CODE COMPLETE) |
+| Blocked | 1 task (T-003: November CSV files needed) |
+| Phase gates | P1 CONDITIONAL PASS, P2 CONDITIONAL PASS, P3–P6 not reviewed |
+| Open bugs (critical / high / other) | 0 / 0 / 0 |
+| Last test run | 2026-12-02: pytest 31 passed, vitest 1 passed, build and lint clean |
+
+Implemented is not verified: most P1–P2 code is tested in the development workspace with sample data and a fake browser, and still needs the checks on the Windows PC and live AI pages listed below.
+
+## Completed (verified)
+
+- T-002 Database schema and seed data
+
+## In progress
+
+| Task | Status | What is left |
+| --- | --- | --- |
+| T-001 Project setup | TESTING | Run scripts\setup.cmd, start.cmd and test.cmd on the Windows PC |
+| T-004 Assisted capture | TESTING | Try one capture with the real browser on the PC |
+| T-005 Agent-run import | CODE COMPLETE | Import one real agent run |
+| T-006 Automatic adapters | TESTING | Live selector check (T-029), after the legal answer |
+| T-007 Run controller | CODE COMPLETE | Progress endpoint in T-014 |
+
+## Blocked
+
+| Task | Blocked by | Action needed |
+| --- | --- | --- |
+| T-003 November import | November CSV files not available | Provide the November results CSV and 引用元ログ.csv |
+
+## Top risks
+
+RISK-001 terms of service (legal answer pending), RISK-002 bot checks, RISK-005 local model accuracy.
+
+## Next recommended actions
+
+1. P3 Analysis: T-010 local LLM client, T-008 brands, T-009 labels, T-011 KPIs, T-013 site survey.
+2. Business: provide the November CSV files; start T-031 (legal).

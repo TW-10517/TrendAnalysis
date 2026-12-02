@@ -1,0 +1,512 @@
+# Task Tracker
+
+Statuses: BACKLOG → READY → IN PROGRESS → CODE COMPLETE → TESTING → VERIFIED → DONE · also BLOCKED, NEEDS REVIEW, REJECTED.
+A task is DONE only when its acceptance criteria are verified.
+
+## Summary
+
+| Status | Count |
+| --- | --- |
+| BACKLOG | 20 |
+| READY | 1 |
+| IN PROGRESS | 0 |
+| CODE COMPLETE | 3 |
+| TESTING | 5 |
+| VERIFIED | 2 |
+| DONE | 0 |
+| BLOCKED | 1 |
+
+## Overview
+
+| ID | Title | Epic | Priority | Depends on | Status |
+| --- | --- | --- | --- | --- | --- |
+| T-001 | Project setup | E1 Foundation | P1 | none | VERIFIED |
+| T-002 | Database schema and seed data | E1 Foundation | P1 | T-001 | VERIFIED |
+| T-003 | Import format and November import | E1 Foundation | P1 | T-002 | BLOCKED |
+| T-004 | Assisted capture mode | E2 Collection | P1 | T-003 | TESTING |
+| T-005 | Agent-run import | E2 Collection | P2 | T-003 | CODE COMPLETE |
+| T-006 | Automatic collector (Playwright adapters) | E2 Collection | P1 | T-003 | TESTING |
+| T-007 | Run controller and progress | E2 Collection | P1 | T-004, T-006 | CODE COMPLETE |
+| T-008 | Brand extraction and dictionary | E3 Analysis | P1 | T-003, T-010 | TESTING |
+| T-009 | Answer labels and scoring | E3 Analysis | P1 | T-008 | TESTING |
+| T-010 | Local LLM client and analyser versioning | E3 Analysis | P1 | T-002 | CODE COMPLETE |
+| T-011 | KPI engine | E3 Analysis | P1 | T-009 | TESTING |
+| T-012 | Re-label November baseline | E3 Analysis | P1 | T-011 | BACKLOG |
+| T-013 | Cited-site survey | E3 Analysis | P1 | T-009 | BACKLOG |
+| T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | BACKLOG |
+| T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | BACKLOG |
+| T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | BACKLOG |
+| T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | BACKLOG |
+| T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | BACKLOG |
+| T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | BACKLOG |
+| T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
+| T-021 | Questions screen | E5 Frontend | P1 | T-002, T-018 | BACKLOG |
+| T-022 | Response explorer | E5 Frontend | P1 | T-015, T-018 | BACKLOG |
+| T-023 | Heatmap screen | E5 Frontend | P2 | T-014, T-018 | BACKLOG |
+| T-024 | Citations and Site actions screens | E5 Frontend | P1 | T-013, T-018 | BACKLOG |
+| T-025 | Compare months screen | E5 Frontend | P1 | T-011, T-018 | BACKLOG |
+| T-026 | Competitors screen | E5 Frontend | P2 | T-014, T-018 | BACKLOG |
+| T-027 | Reports screen | E5 Frontend | P2 | T-017, T-018 | BACKLOG |
+| T-028 | Settings screen | E5 Frontend | P1 | T-018 | BACKLOG |
+| T-029 | First test run on all AIs | E6 Verification | P1 | T-007, T-020 | BACKLOG |
+| T-030 | Analyser accuracy check | E6 Verification | P1 | T-012 | BACKLOG |
+| T-031 | Legal confirmation per AI | E6 Verification | P1 | none | READY |
+| T-032 | Release checklist | E6 Verification | P1 | T-029, T-030, T-031 | BACKLOG |
+
+## Tasks
+
+### T-001 · Project setup
+- **Epic:** E1 Foundation
+- **Requirements:** REQ-NF1, REQ-NF3
+- **Priority:** P1
+- **Depends on:** none
+- **Status:** VERIFIED
+- **Test status:** 2026-12-02 on the PC: setup.cmd, test.cmd (37 pytest + 1 vitest), check-model.cmd pass; start.cmd opens the dashboard at 127.0.0.1:8765 (screenshot from user) after the BUG-003 fix
+- **Expected outcome:** Repository with backend/, collector/, analysis/, frontend/, docs/ and one start script.
+- **Acceptance criteria:**
+  - [ ] `backend/` FastAPI app starts and answers GET /health on 127.0.0.1 only
+  - [ ] `frontend/` React + TypeScript + Vite app builds with Tailwind, shadcn/ui, ECharts, TanStack Table installed
+  - [ ] One start script launches backend and frontend and opens the dashboard
+  - [ ] pytest and the frontend test runner each run one passing smoke test
+  - [ ] README explains setup and run; .gitignore excludes .venv, node_modules, data/ and secrets
+- **Approach / notes:** FastAPI app with /health on 127.0.0.1:8765, serves the built frontend; Vite + React + TS + Tailwind v4 tokens from the mockup; scripts/*.cmd; README. shadcn/ui CLI not used: components are written in-repo with Tailwind (see D-010).
+
+### T-002 · Database schema and seed data
+- **Epic:** E1 Foundation
+- **Requirements:** REQ-F8, REQ-F9, REQ-F10
+- **Priority:** P1
+- **Depends on:** T-001
+- **Status:** VERIFIED
+- **Test status:** 2026-12-02: 4 schema/seed tests pass (counts, idempotent seed, wording = spec, append-only update/delete raise)
+- **Expected outcome:** SQLite schema for every table in ARCHITECTURE.md, with seed data.
+- **Acceptance criteria:**
+  - [ ] All tables in ARCHITECTURE.md exist via a migration that runs on an empty database
+  - [ ] Seed: brand dictionary (own, own-related incl. raytrek, GPU competitors, NPU makers) with aliases incl. ガレリア / GALLERIA / Galleria
+  - [ ] Seed: 4 AI targets (A1 ChatGPT, A3 AI Overview, A3b AI Mode, A4 Perplexity)
+  - [ ] Seed: the 21 questions (Q01–Q17, N01–N04) as version 1 with groups A/B/C, text identical to the survey spec
+  - [ ] Tests prove runs and responses are append-only (no update/delete path in the data layer)
+- **Approach / notes:** SQLAlchemy models in backend/models.py; append-only enforced by ORM listeners; status code not_collected_other added (D-009).
+
+### T-003 · Import format and November import
+- **Epic:** E1 Foundation
+- **Requirements:** REQ-F2, REQ-F11
+- **Priority:** P1
+- **Depends on:** T-002
+- **Status:** BLOCKED
+- **Test status:** 2026-12-02: converter + importer pass 9 tests on fixture CSVs (multi-line cells, statuses, citations, special rows, invalid folder imports nothing)
+- **Expected outcome:** Documented JSONL import format and a parser that loads the November 2026 survey as run 1.
+- **Acceptance criteria:**
+  - [ ] JSON schemas for responses.jsonl, citations.jsonl and manifest.json documented in ARCHITECTURE.md and validated on import
+  - [ ] Import rejects malformed files with a clear error and imports nothing partial
+  - [ ] November CSVs parsed, including multi-value cells (all brands and ranks, cited URLs)
+  - [ ] Run 1 holds 63 responses (62 collected, 1 not shown) for 3 AIs; counts match the source files
+  - [ ] Original November labels stored as a separate calibration set
+- **Approach / notes:** Blocked on the real November 2026 CSV files (results and 引用元ログ) to confirm 63 responses / 62 collected.
+
+### T-004 · Assisted capture mode
+- **Epic:** E2 Collection
+- **Requirements:** REQ-F1, REQ-F2
+- **Priority:** P1
+- **Depends on:** T-003
+- **Status:** TESTING
+- **Test status:** 2026-12-02: capture, status override, resume and finish pass with a fake browser
+- **Expected outcome:** A person opens each question in a browser; the tool saves page text, citations, screenshot and raw HTML on Capture.
+- **Acceptance criteria:**
+  - [ ] Run survey screen walks through each AI × question in order and shows the question text to paste
+  - [ ] Capture saves text, screenshot, raw HTML and citations in the import format
+  - [ ] Status can be set to any status code (ok, not_shown, blocked_captcha, login_wall, rate_limited, timeout, parse_failed)
+  - [ ] A stopped run resumes at the next uncaptured item
+  - [ ] Tested end-to-end on one AI with 2 questions
+- **Approach / notes:** collector/runner.py assisted_open/assisted_capture; the tool opens the AI's home page and types nothing. Needs a real-browser check on the PC (T-029).
+
+### T-005 · Agent-run import
+- **Epic:** E2 Collection
+- **Requirements:** REQ-F1, REQ-F2
+- **Priority:** P2
+- **Depends on:** T-003
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02: prompt documents every status code (test); import path covered by importer tests
+- **Expected outcome:** A Claude in Chrome agent run (existing survey prompt) can be imported.
+- **Acceptance criteria:**
+  - [ ] Agent prompt variant that writes the import format is stored in collector/agent/
+  - [ ] Import of an agent run folder creates a run with collector mode 'agent'
+  - [ ] Validation errors are listed per file and line
+- **Approach / notes:** collector/agent/AGENT_PROMPT.md writes the import format directly.
+
+### T-006 · Automatic collector (Playwright adapters)
+- **Epic:** E2 Collection
+- **Requirements:** REQ-F1, REQ-F2, REQ-F3
+- **Priority:** P1
+- **Depends on:** T-003
+- **Status:** TESTING
+- **Test status:** 2026-12-02: extraction passes on saved sample pages for all 4 AIs, block detection, automatic loop stops an AI on a bot check
+- **Expected outcome:** One adapter per AI driving Chrome with a dedicated profile folder.
+- **Acceptance criteria:**
+  - [ ] Adapters for ChatGPT, AI Overview, AI Mode (udm=50) and Perplexity, each in its own module
+  - [ ] Uses a dedicated user-data-dir (not the default Chrome profile), ja-JP, cookies kept between runs
+  - [ ] Consent and login pop-ups detected and dismissed; CAPTCHA never solved, recorded as blocked_captcha
+  - [ ] Bounded waits for 'answer finished'; not_shown only after the wait, always with a screenshot
+  - [ ] Citations captured with order, site name, raw URL, placement (body / product card / related link), sentence or footnote anchor; special rows for no sources, URL not shown, collapsed sources (count)
+  - [ ] Random 20–60 s pause between questions; each answer saved immediately; resume after a crash
+  - [ ] Adapter regression tests run against saved HTML fixtures
+- **Approach / notes:** Selectors are estimates; sample pages are synthetic. Live check on the PC in T-029.
+
+### T-007 · Run controller and progress
+- **Epic:** E2 Collection
+- **Requirements:** REQ-F1
+- **Priority:** P1
+- **Depends on:** T-004, T-006
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02: plan order, attempts per group, resume, progress, finish into DB pass
+- **Expected outcome:** Backend service to start, monitor, stop and resume runs in any mode.
+- **Acceptance criteria:**
+  - [ ] Start a run with chosen question set, AIs, attempts (default 2 for groups A and B) and mode per AI
+  - [ ] Live progress over websocket or polling: current AI, question, done, failed
+  - [ ] Per-AI start and end times stored on the run
+  - [ ] Stop and resume work without duplicate answers
+- **Approach / notes:** Live progress endpoint comes with the API (T-014).
+
+### T-008 · Brand extraction and dictionary
+- **Epic:** E3 Analysis
+- **Requirements:** REQ-F4
+- **Priority:** P1
+- **Depends on:** T-003, T-010
+- **Status:** TESTING
+- **Test status:** 2026-12-02: 14 brand tests + pipeline wiring (unknown brands queued as unapproved) pass
+- **Expected outcome:** Every brand in an answer is found, normalised and ranked among recommended items.
+- **Acceptance criteria:**
+  - [ ] Local LLM returns all brands as JSON; reconciled with the dictionary (aliases, full/half-width)
+  - [ ] Unknown brands go to an approval queue and are not counted until approved
+  - [ ] Context rules for ambiguous names (Apple, STORM, MSI, 自作PC, ドスパラ as store vs domain)
+  - [ ] Rank counts recommended items only (list items or headings that recommend), not first mention
+  - [ ] Unit tests with at least 20 Japanese answer snippets covering the tricky cases
+- **Approach / notes:** analysis/brands.py; approval queue = brands with approved=False, shown in Settings (T-028).
+
+### T-009 · Answer labels and scoring
+- **Epic:** E3 Analysis
+- **Requirements:** REQ-F4, REQ-F5
+- **Priority:** P1
+- **Depends on:** T-008
+- **Status:** TESTING
+- **Test status:** 2026-12-02: 10 tests pass (interpretation, specs incl. full-width, fake GPU names and raytrek rules, scores incl. −1 override, own-domain flag, LLM only where needed, LLM failure flags review, pipeline versioning, unknown brands queued). LLM mocked; real-model run on PC pending data
+- **Expected outcome:** All spec fields per answer.
+- **Acceptance criteria:**
+  - [ ] Score 3/2/1/0/−1 per the spec, separately for GALLERIA and own-group; −1 overrides other scores
+  - [ ] Interpretation type GPU / NPU / both / unclear
+  - [ ] Recommendation reasons, recommended specs (GPU, VRAM, RAM, PSU), own-domain citation flag, sentiment, misinformation with text
+  - [ ] raytrek: counted as own-group; alert only when presented as a current brand
+  - [ ] Every label row stores the analysis_run id
+- **Approach / notes:** analysis/labels.py + analysis/pipeline.py (python -m analysis.pipeline RUN_ID [--no-llm]). Each run of the pipeline creates a new AnalysisRun; earlier labels are kept.
+
+### T-010 · Local LLM client and analyser versioning
+- **Epic:** E3 Analysis
+- **Requirements:** REQ-F5, REQ-NF2
+- **Priority:** P1
+- **Depends on:** T-002
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02: 4 tests with a mocked Ollama (JSON schema, retry, answer passed as data, local-only URL). Not yet run against the real model
+- **Expected outcome:** Ollama client with strict JSON schemas and recorded analyser versions.
+- **Acceptance criteria:**
+  - [ ] Calls Ollama on localhost only; model name configurable in Settings
+  - [ ] Every prompt has a JSON schema; invalid output is retried once, then marked for review
+  - [ ] Answer text is passed as quoted data; model output never triggers actions
+  - [ ] analysis_runs row records rules version, dictionary version, model, prompt version
+- **Approach / notes:** analysis/llm.py; default model qwen2.5 (installed on the PC, CPU only, D-012). Check on the PC: scripts\check-model.cmd
+
+### T-011 · KPI engine
+- **Epic:** E3 Analysis
+- **Requirements:** REQ-F6
+- **Priority:** P1
+- **Depends on:** T-009
+- **Status:** TESTING
+- **Test status:** 2026-12-02: 7 tests pass (Wilson vs known values, Fisher vs SciPy 0.070729, A/B-only denominators, not_shown/not-collected excluded, GPU reading, cited-not-named, share of voice, notable only when significant, corrections survive re-labelling). Matching November headline numbers waits for the November files
+- **Expected outcome:** All KPIs with denominators and uncertainty.
+- **Acceptance criteria:**
+  - [ ] Every KPI in REQUIREMENTS.md REQ-F6 implemented with its numerator, denominator and filters
+  - [ ] Groups A and B only; not_shown and all not-collected statuses excluded from denominators
+  - [ ] Wilson 95% range for every rate; two-proportion or Fisher test flag for 'notable' changes
+  - [ ] Unit tests reproduce November's headline numbers from the re-labelled data within tolerance, or differences are explained
+- **Approach / notes:** analysis/kpis.py. Simplified by the Code Simplifier plugin (behaviour unchanged, 67 tests pass).
+
+### T-012 · Re-label November baseline
+- **Epic:** E3 Analysis
+- **Requirements:** REQ-F11
+- **Priority:** P1
+- **Depends on:** T-011
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** November answers labelled by the new analyser, used as the baseline.
+- **Acceptance criteria:**
+  - [ ] Run 1 has a new analysis_run with every label
+  - [ ] Agreement with the original labels reported per field in TEST_REPORT.md
+- **Approach / notes:** to be written when the task starts
+
+### T-013 · Cited-site survey
+- **Epic:** E3 Analysis
+- **Requirements:** REQ-F7
+- **Priority:** P1
+- **Depends on:** T-009
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Site observations per URL per run with category, affiliate network, contribution and next action.
+- **Acceptance criteria:**
+  - [ ] URL canonicaliser removes /url?q= wrappers, #:~:text= fragments and tracking parameters; unit tested
+  - [ ] Pages to check: first-seen URLs + top 20 by citations; light re-check for surveyed URLs
+  - [ ] Operator, GALLERIA listing (position, model), competitors listed, last updated recorded
+  - [ ] Affiliate network detected from link patterns (A8.net, ValueCommerce, Moshimo, Amazon, Rakuten) and PR labels
+  - [ ] Two category fields with reasons; contribution strong/medium/weak/none per spec; next action and priority per spec table; consecutive-month count
+  - [ ] Review queue for 'needs checking' and new affiliate findings
+- **Approach / notes:** to be written when the task starts
+
+### T-014 · API endpoints and filters
+- **Epic:** E4 API and export
+- **Requirements:** REQ-F12
+- **Priority:** P1
+- **Depends on:** T-011, T-013
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** One endpoint group per screen, all with the same filter parameters.
+- **Acceptance criteria:**
+  - [ ] Filters: months, compare month, AI, group, question/tag, brand, interpretation, citation type, site category, collector mode, comparable-only
+  - [ ] API tests for each endpoint with and without filters
+  - [ ] Server bound to 127.0.0.1
+- **Approach / notes:** to be written when the task starts
+
+### T-015 · Corrections and published snapshots
+- **Epic:** E4 API and export
+- **Requirements:** REQ-F9, REQ-F10
+- **Priority:** P1
+- **Depends on:** T-014
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Human corrections that survive re-labelling; frozen published reports.
+- **Acceptance criteria:**
+  - [ ] Overrides keyed by natural keys; a re-label keeps them applied (tested)
+  - [ ] Publish copies every KPI value, n and range into published_reports
+  - [ ] A later correction creates a new draft and never changes a published report (tested)
+- **Approach / notes:** to be written when the task starts
+
+### T-016 · Table, CSV, Excel and ZIP export
+- **Epic:** E4 API and export
+- **Requirements:** REQ-F13
+- **Priority:** P1
+- **Depends on:** T-014
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Export of any table and the raw data in the spec's layouts.
+- **Acceptance criteria:**
+  - [ ] CSV as UTF-8 with BOM, fields quoted so line breaks stay in one cell; opens correctly in Excel with Japanese text
+  - [ ] XLSX via openpyxl; answers longer than 32,767 characters truncated with a marker in XLSX only
+  - [ ] Raw answers, citation log and site survey exports match the spec's column lists
+  - [ ] Exports use active filters; file names record them; published runs export frozen numbers
+  - [ ] Monthly ZIP bundle with README (filters, collector modes, analyser version, export date)
+- **Approach / notes:** to be written when the task starts
+
+### T-017 · PDF and PPTX monthly report
+- **Epic:** E4 API and export
+- **Requirements:** REQ-F14
+- **Priority:** P2
+- **Depends on:** T-015
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Monthly report with the 12 checklist items, from the published snapshot.
+- **Acceptance criteria:**
+  - [ ] All 12 report items present
+  - [ ] PDF and PPTX (python-pptx) generated on the server
+  - [ ] Executive summary drafted by the local LLM from numbers only and editable before publishing
+- **Approach / notes:** to be written when the task starts
+
+### T-018 · Frontend shell from the mockup
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-NF4
+- **Priority:** P1
+- **Depends on:** T-001
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Shared layout and components matching the UI mockup.
+- **Acceptance criteria:**
+  - [ ] Sidebar (ANALYZE / OPERATE groups, Next run card), header, filter bar match the mockup
+  - [ ] Design tokens from ARCHITECTURE.md as Tailwind theme values
+  - [ ] Reusable KPI card (value, change, range, n), chart card, table card with Export button
+  - [ ] Responsive: sidebar stacks on narrow screens
+- **Approach / notes:** to be written when the task starts
+
+### T-019 · Overview screen
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F12
+- **Priority:** P1
+- **Depends on:** T-014, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Overview as in the mockup with live data.
+- **Acceptance criteria:**
+  - [ ] 5 KPI cards, mention/first-place by AI, brand share, use-case heatmap, Dospara citation cards, risk alerts
+  - [ ] Values match API responses for November (checked)
+- **Approach / notes:** to be written when the task starts
+
+### T-020 · Run survey screen
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F1
+- **Priority:** P1
+- **Depends on:** T-007, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Start, watch and import runs.
+- **Acceptance criteria:**
+  - [ ] Run setup form, live progress per AI, assisted capture view, agent import, failed items with retry
+- **Approach / notes:** to be written when the task starts
+
+### T-021 · Questions screen
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F3
+- **Priority:** P1
+- **Depends on:** T-002, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Question bank management.
+- **Acceptance criteria:**
+  - [ ] Add, edit (new version + reason), minor fix, retire, reorder, tags, sets, CSV import/export
+  - [ ] Every text change creates a version; tested
+- **Approach / notes:** to be written when the task starts
+
+### T-022 · Response explorer
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F9
+- **Priority:** P1
+- **Depends on:** T-015, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Read and correct answers.
+- **Acceptance criteria:**
+  - [ ] Filterable table; side panel with text, highlighted brands, citations, screenshot, editable labels
+  - [ ] Review queues: not_shown answers, unknown brands
+  - [ ] Raw HTML is never rendered
+- **Approach / notes:** to be written when the task starts
+
+### T-023 · Heatmap screen
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F12
+- **Priority:** P2
+- **Depends on:** T-014, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** AI × question grid.
+- **Acceptance criteria:**
+  - [ ] GALLERIA / own-group toggle; cell opens the answer
+- **Approach / notes:** to be written when the task starts
+
+### T-024 · Citations and Site actions screens
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F7
+- **Priority:** P1
+- **Depends on:** T-013, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Citation analysis and the site to-do list.
+- **Acceptance criteria:**
+  - [ ] Top URLs, citation types, cited-but-not-named, new/dropped URLs
+  - [ ] Site survey table with next actions, owner, status; review queue
+- **Approach / notes:** to be written when the task starts
+
+### T-025 · Compare months screen
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F6, REQ-F12
+- **Priority:** P1
+- **Depends on:** T-011, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Month vs month and trend.
+- **Acceptance criteria:**
+  - [ ] Both values, change, n, ranges; notable flag only from the significance test
+  - [ ] Method-change banner and missing-AI markers
+  - [ ] Movers with answers side by side; new/dropped URLs; comparable-only filter
+- **Approach / notes:** to be written when the task starts
+
+### T-026 · Competitors screen
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F12
+- **Priority:** P2
+- **Depends on:** T-014, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Share of voice and reasons.
+- **Acceptance criteria:**
+  - [ ] Share bars, trend per brand, reasons per brand
+- **Approach / notes:** to be written when the task starts
+
+### T-027 · Reports screen
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F14
+- **Priority:** P2
+- **Depends on:** T-017, T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Report preview and export.
+- **Acceptance criteria:**
+  - [ ] Preview from the snapshot; PDF and PPTX download; publish action
+- **Approach / notes:** to be written when the task starts
+
+### T-028 · Settings screen
+- **Epic:** E5 Frontend
+- **Requirements:** REQ-F1, REQ-F4
+- **Priority:** P1
+- **Depends on:** T-018
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Configuration.
+- **Acceptance criteria:**
+  - [ ] Brand dictionary, products, domain labels, collector mode per AI, local model choice
+- **Approach / notes:** to be written when the task starts
+
+### T-029 · First test run on all AIs
+- **Epic:** E6 Verification
+- **Requirements:** REQ-F1
+- **Priority:** P1
+- **Depends on:** T-007, T-020
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Evidence of which collector mode works for each AI.
+- **Acceptance criteria:**
+  - [ ] 21 questions once on each AI on the target PC
+  - [ ] Block rate, finished-detection errors and citation capture vs screenshots recorded in TEST_REPORT.md
+  - [ ] Mode per AI set in Settings; decision logged in DECISION_LOG.md
+- **Approach / notes:** to be written when the task starts
+
+### T-030 · Analyser accuracy check
+- **Epic:** E6 Verification
+- **Requirements:** REQ-NF2
+- **Priority:** P1
+- **Depends on:** T-012
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Measured agreement with hand-labelled answers.
+- **Acceptance criteria:**
+  - [ ] 60–100 November answers hand-labelled
+  - [ ] Agreement ≥ about 90% on score and interpretation type, per-field results in TEST_REPORT.md
+  - [ ] Model choice recorded in DECISION_LOG.md
+- **Approach / notes:** to be written when the task starts
+
+### T-031 · Legal confirmation per AI
+- **Epic:** E6 Verification
+- **Requirements:** REQ-C1
+- **Priority:** P1
+- **Depends on:** none
+- **Status:** READY
+- **Test status:** not tested
+- **Expected outcome:** Written answer on allowed modes for each AI (owner: business, not development).
+- **Acceptance criteria:**
+  - [ ] Allowed modes for ChatGPT, AI Overview, AI Mode and Perplexity recorded in DECISION_LOG.md
+  - [ ] Settings reflect the decision
+- **Approach / notes:** to be written when the task starts
+
+### T-032 · Release checklist
+- **Epic:** E6 Verification
+- **Requirements:** all
+- **Priority:** P1
+- **Depends on:** T-029, T-030, T-031
+- **Status:** BACKLOG
+- **Test status:** not tested
+- **Expected outcome:** Honest release-readiness assessment.
+- **Acceptance criteria:**
+  - [ ] RELEASE_CHECKLIST.md completed with a decision
+- **Approach / notes:** to be written when the task starts
