@@ -20,6 +20,8 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | BUG-015 + ranked-headings cases | `.venv\Scripts\python -m pytest tests/test_p3_brands.py -q` | 19 (cumulative) | 0 | 0 | 5 new parametrised cases: katakana whole-word (モデル/Dell, フロンティアモデル/FRONTIER, デル standalone, ダイブ dropped) and `2位 FRONTIER` ranked heading |
 | 2026-12-02 (s2) | T-013 site survey | `.venv\Scripts\python -m pytest tests/test_p3_sites.py -q` | 13 | 0 | 0 | Affiliate detection (7 networks), operator/date extraction, listings with rank, affiliate-page contribution, next-action table, failed-fetch path, end-to-end URL selection + SiteObservation persistence |
 | 2026-12-02 (s2) | Full suite after T-013 | `.venv\Scripts\python -m pytest -q` | 85 | 0 | 0 | +18 from 67 baseline (5 brand cases + 13 site tests) |
+| 2026-12-02 (s2) | T-014 API endpoints | `.venv\Scripts\python -m pytest tests/test_p4_api.py -q` | 24 | 0 | 0 | /api/runs, /api/questions, /api/responses with every filter (ai, group, question, brand, interpretation, months), /api/citations/{top,types}, /api/kpis + /api/kpis/compare error path, /api/sites + /api/sites/driving, /api/settings/{brands,domains,ai-targets}, 127.0.0.1 binding |
+| 2026-12-02 (s2) | Full suite after T-014 | `.venv\Scripts\python -m pytest -q` | 109 | 0 | 0 | +24 from 85 |
 
 ## Outstanding failures
 

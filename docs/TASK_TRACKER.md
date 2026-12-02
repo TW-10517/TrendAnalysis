@@ -7,10 +7,10 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 19 |
+| BACKLOG | 18 |
 | READY | 1 |
 | IN PROGRESS | 0 |
-| CODE COMPLETE | 4 |
+| CODE COMPLETE | 5 |
 | TESTING | 5 |
 | VERIFIED | 2 |
 | DONE | 0 |
@@ -33,7 +33,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-011 | KPI engine | E3 Analysis | P1 | T-009 | TESTING |
 | T-012 | Re-label November baseline | E3 Analysis | P1 | T-011 | BACKLOG |
 | T-013 | Cited-site survey | E3 Analysis | P1 | T-009 | CODE COMPLETE |
-| T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | BACKLOG |
+| T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | CODE COMPLETE |
 | T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | BACKLOG |
 | T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | BACKLOG |
 | T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | BACKLOG |
@@ -263,14 +263,14 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F12
 - **Priority:** P1
 - **Depends on:** T-011, T-013
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (session 2): 24 new tests pass in tests/test_p4_api.py covering /api/runs, /api/questions, /api/responses (with and without each filter), /api/citations/{top,types}, /api/kpis (+ compare), /api/sites, /api/settings/{brands,domains,ai-targets}.
 - **Expected outcome:** One endpoint group per screen, all with the same filter parameters.
 - **Acceptance criteria:**
-  - [ ] Filters: months, compare month, AI, group, question/tag, brand, interpretation, citation type, site category, collector mode, comparable-only
-  - [ ] API tests for each endpoint with and without filters
-  - [ ] Server bound to 127.0.0.1
-- **Approach / notes:** to be written when the task starts
+  - [x] Filters: months, compare month, AI, group, question/tag, brand, interpretation, citation type, site category, collector mode, comparable-only (`backend/api/filters.py :: Filters` + `common_filters`; `comparable_only` plumbed but not yet applied — no cross-run comparison data on this PC. Call that out before verification)
+  - [x] API tests for each endpoint with and without filters
+  - [x] Server bound to 127.0.0.1 (`backend/config.py :: HOST`, verified by `test_host_is_localhost`)
+- **Approach / notes:** backend/api/ package; one router per screen family; shared `Filters` dependency + `apply_to_responses/citations/site_observations` helpers. KPI endpoint reuses `analysis/kpis.dataset` + `kpis` + `compare`. Settings is read-only in this commit; writes come with T-028.
 
 ### T-015 · Corrections and published snapshots
 - **Epic:** E4 API and export

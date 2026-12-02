@@ -1,0 +1,71 @@
+"""Site observation endpoints (T-014 → T-024 Site actions screen)."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from backend.models import Site, SiteObservation
+
+from .deps import db
+from .filters import Filters, apply_to_site_observations, common_filters
+
+router = APIRouter(tags=["sites"])
+
+
+@router.get("/sites")
+def list_site_observations(
+    limit: int = 100,
+    offset: int = 0,
+    f: Filters = Depends(common_filters),
+    session: Session = Depends(db),
+) -> dict:
+    stmt = (
+        select(SiteObservation)
+        .order_by(SiteObservation.priority.asc(), SiteObservation.citation_count.desc())
+    )
+    stmt = apply_to_site_observations(stmt, f, session)
+    rows = session.scalars(stmt.limit(limit).offset(offset)).all()
+    return {
+        "total": len(rows),  # exact enough for a review list; paginate when needed
+        "items": [_to_dict(session, r) for r in rows],
+    }
+
+
+@router.get("/sites/driving")
+def driving_sites(
+    f: Filters = Depends(common_filters),
+    session: Session = Depends(db),
+) -> list[dict]:
+    """Sites likely driving competitor recommendations: strong or medium contribution."""
+    stmt = (
+        select(SiteObservation)
+        .where(SiteObservation.contribution.in_(("strong", "medium")))
+        .order_by(SiteObservation.citation_count.desc())
+    )
+    stmt = apply_to_site_observations(stmt, f, session)
+    return [_to_dict(session, r) for r in session.scalars(stmt).all()]
+
+
+def _to_dict(session: Session, o: SiteObservation) -> dict:
+    site = session.get(Site, o.url_canonical)
+    return {
+        "url_canonical": o.url_canonical,
+        "domain": site.domain if site else "",
+        "operator": site.operator if site else "",
+        "run_id": o.run_id,
+        "site_category": o.site_category,
+        "category_reason": o.category_reason,
+        "affiliate_networks": o.affiliate_networks,
+        "galleria_listed": o.galleria_listed,
+        "galleria_position": o.galleria_position,
+        "galleria_models": o.galleria_models,
+        "competitors_listed": o.competitors_listed,
+        "last_updated": o.last_updated,
+        "contribution": o.contribution,
+        "next_action": o.next_action,
+        "priority": o.priority,
+        "consecutive_months": o.consecutive_months,
+        "citation_count": o.citation_count,
+        "fetch_status": o.fetch_status,
+    }

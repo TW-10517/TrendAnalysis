@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-02 (build session 2)
+- T-014 API endpoints and filters (P4 start): new `backend/api/` package. Routers under `/api`: runs, questions, responses, kpis (+ compare, breakdown), citations (top, types), sites (+ driving), settings (brands, unapproved, domains, ai-targets, products). Shared filter schema in `backend/api/filters.py`: months, compare_month, ai, group, question, tag, brand, interpretation, citation_type, site_category, collector_mode, comparable_only. Server binding to 127.0.0.1 is unchanged (`config.HOST`). `comparable_only` is plumbed through but not applied yet; this is noted in TASK_TRACKER and must be implemented before T-014 is VERIFIED.
+- 24 new API tests in `tests/test_p4_api.py` (one seeded fixture covering 4 responses across 3 AIs and 3 question groups). Full suite: 109 passed (was 85).
 - Re-fixed BUG-003 regression: `scripts/start.cmd` had been simplified to `start "" http://...` before the server was ready; restored the wait-for-/health opener (now always-on inside `backend/__main__.py`, no `--open` flag) and the `.venv` existence check in `start.cmd`.
 - BUG-015 (high): katakana brand aliases now match as whole katakana words, so "モデル" is no longer counted as Dell and "フロンティアモデル" is no longer counted as FRONTIER. The "ダイブ" alias for DAIV is removed (ordinary word "dive"); `seed()` reconciles aliases on existing databases at startup.
 - Ranked-headings fix: `BrandMatcher.analyse` passes `in_ranked_item=True` to `brands_in` on lines that start with a ranking marker, so bare headings like `2位 FRONTIER` are now counted for brands tagged `needs_pc_context`.
