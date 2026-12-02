@@ -1,6 +1,6 @@
 # Project Status
 
-As of: 2026-12-02 (build session 1) · Current phase: P3 Analysis (next)
+As of: 2026-12-02 (build session 2) · Current phase: P3 Analysis (in progress)
 
 ## Summary
 
@@ -11,7 +11,7 @@ As of: 2026-12-02 (build session 1) · Current phase: P3 Analysis (next)
 | Blocked | 1 task (T-003: November CSV files needed) |
 | Phase gates | P1 CONDITIONAL PASS, P2 CONDITIONAL PASS, P3–P6 not reviewed |
 | Open bugs (critical / high / other) | 0 / 0 / 0 |
-| Last test run | 2026-12-02: pytest 31 passed, vitest 1 passed, build and lint clean |
+| Last test run | 2026-12-02 (session 2): pytest 67 passed, vitest 1 passed, build and lint clean |
 
 Implemented is not verified: most P1–P2 code is tested in the development workspace with sample data and a fake browser, and still needs the checks on the Windows PC and live AI pages listed below.
 
@@ -41,5 +41,6 @@ RISK-001 terms of service (legal answer pending), RISK-002 bot checks, RISK-005 
 
 ## Next recommended actions
 
-1. P3 Analysis: T-010 local LLM client, T-008 brands, T-009 labels, T-011 KPIs, T-013 site survey.
-2. Business: provide the November CSV files; start T-031 (legal).
+1. Pull T-013 (cited-site survey) + BUG-015 fixes from the other machine once the push to `origin/feature/p3-analysis` lands (as of session 2 the remote tip is still 6c74ca0).
+2. P4 start: T-014 API endpoints and filters.
+3. Business: provide the November CSV files; start T-031 (legal).

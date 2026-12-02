@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-02 (build session 2)
+- Re-fixed BUG-003 regression: `scripts/start.cmd` had been simplified to `start "" http://...` before the server was ready; restored the wait-for-/health opener (now always-on inside `backend/__main__.py`, no `--open` flag) and the `.venv` existence check in `start.cmd`.
+- Confirmed 67 pytest pass, unchanged from end of session 1. T-013 and BUG-015 fixes reported from the other machine are not yet on `origin/feature/p3-analysis`; nothing pulled.
+
 ## 2026-12-02 (build session 1)
 - T-001: project skeleton (FastAPI backend on 127.0.0.1:8765, React + TypeScript + Vite + Tailwind frontend with the mockup tokens, Windows scripts, README).
 - T-002: database schema for every table, append-only rules, seed data (4 AIs, 21 questions, 27 brands, 18 domains).

@@ -16,6 +16,7 @@ Record only tests that were actually run.
 | 2026-12-02 | T-010 fix | `python -m pytest -q` | 37 (cumulative) | 0 | 0 | BUG-002 fix tested with a mocked Ollama |
 | 2026-12-02 | T-010 LLM client | `python -m pytest -q` | 35 (cumulative) | 0 | 0 | Ollama mocked; real model check pending on the PC (scripts\check-model.cmd) |
 | 2026-12-02 | P2 collection (T-004–T-007) | `python -m pytest -q` | 31 (cumulative) | 0 | 0 | Adapters tested on synthetic saved pages; browser replaced by a fake. Real sites untested (T-029) |
+| 2026-12-02 (s2) | Baseline re-run after BUG-003 regression fix | `.venv\Scripts\python -m pytest -q` | 67 | 0 | 0 | Confirms the `start.cmd` / `__main__.py` tweak did not break anything |
 
 ## Outstanding failures
 
