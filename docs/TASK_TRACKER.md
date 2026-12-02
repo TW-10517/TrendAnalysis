@@ -471,12 +471,16 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F1, REQ-F4
 - **Priority:** P1
 - **Depends on:** T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (s2) pytest 10 (brand create 201 + duplicate 409, approve unknown + alias edit, 404 on unknown brand, domain upsert PUT, AI target PATCH, unknown mode 422, empty modes 422, unknown AI 404, misc setting upsert); vitest 6 (brands panel + unapproved queue, Approve PATCH, inline alias edit → PATCH, AI target mode toggle, Domains tab, Local model save). Full suite: pytest 160, vitest 33.
 - **Expected outcome:** Configuration.
 - **Acceptance criteria:**
-  - [ ] Brand dictionary, products, domain labels, collector mode per AI, local model choice
-- **Approach / notes:** to be written when the task starts
+  - [x] Brand dictionary (edit aliases/group/colour, approve unknown brands)
+  - [x] Domain labels (list + add; citation_type / site_category / operator)
+  - [x] Collector mode per AI (assisted / agent / automatic toggles)
+  - [x] Local model choice (Ollama tag persisted in `settings.llm.model`)
+  - [ ] Products CRUD — deferred (not needed for Ask-now / monthly flows yet; `GET /api/settings/products` already lists them)
+- **Approach / notes:** `backend/api/settings.py` gained the writes: `POST /settings/brands?name=X`, `PATCH /settings/brands/{name}`, `PUT /settings/domains/{d}`, `PATCH /settings/ai-targets/{id}` (validates against `{assisted, agent, automatic}` and rejects empty), `PUT /settings/{key}` for misc JSON values. `frontend/src/pages/Settings.tsx` is a 4-tab page (Brands / AI targets / Domains / Local model). Brands tab lifts unapproved brands into an **Approve** review strip above the dictionary; AI targets tab shows a checkbox matrix per allowed mode with a footer noting that Ask-now bypasses this setting (ad-hoc, user-driven). Products CRUD can land later.
 
 ### T-029 · First test run on all AIs
 - **Epic:** E6 Verification

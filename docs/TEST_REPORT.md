@@ -39,6 +39,9 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | T-021 questions backend | `.venv\Scripts\python -m pytest tests/test_p5_questions.py -q` | 8 | 0 | 0 | Seed loads 21 questions, group filter, create (201) + duplicate 409 + invalid id/group 422, PATCH text requires change_reason, bumps version + closes previous valid_to, minor fix updates in place, retire + tags, unknown id 404 |
 | 2026-12-02 (s2) | T-021 full backend suite | `.venv\Scripts\python -m pytest -q` | 150 | 0 | 0 | +8 from 142 |
 | 2026-12-02 (s2) | T-021 frontend | `npx vitest run` | 27 | 0 | 0 | +5 questions cases: list hides retired until toggled, group filter reaches query, Ask button prefills /ask?q=..., Edit dialog Save disabled until change_reason or minor, Create dialog posts {id, group, text} |
+| 2026-12-02 (s2) | T-028 settings backend | `.venv\Scripts\python -m pytest tests/test_p5_settings.py -q` | 10 | 0 | 0 | brand create 201 + 409 duplicate, approve unknown brand + alias edit, PATCH unknown brand 404, domain PUT upserts and preserves fields, AI target PATCH changes allowed_modes, unknown mode 422, empty modes 422, unknown AI 404, misc setting PUT upserts |
+| 2026-12-02 (s2) | T-028 full backend suite | `.venv\Scripts\python -m pytest -q` | 160 | 0 | 0 | +10 from 150 |
+| 2026-12-02 (s2) | T-028 frontend | `npx vitest run` | 33 | 0 | 0 | +6 settings cases: Brands tab + unapproved review strip, Approve PATCH hits /brands/{name}, inline alias edit enables Save + PATCHes new list, AI target mode checkbox toggle PATCHes allowed_modes, Domains tab lists seeds, Local model PUT /settings/llm.model |
 
 ## Outstanding failures
 

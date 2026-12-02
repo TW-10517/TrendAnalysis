@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-02 (build session 2)
+- T-028 Settings screen (P1 complete for the OPERATE group): `backend/api/settings.py` gained the writes — `POST /settings/brands?name=X`, `PATCH /settings/brands/{name}` (approve / edit aliases / group / colour / context rule), `PUT /settings/domains/{d}`, `PATCH /settings/ai-targets/{id}` (validates allowed_modes against `{assisted, agent, automatic}`, rejects empty), and `PUT /settings/{key}` for misc JSON values. `frontend/src/pages/Settings.tsx` is a 4-tab page: **Brands** (dictionary table with inline aliases/group/colour edit + Add; unapproved brands are lifted into an Approve review strip above), **AI targets** (checkbox matrix per mode, with a footer noting Ask-now bypasses this), **Domains** (list + Add), **Local model** (Ollama tag persisted in `settings.llm.model`; Ask-now does not call the LLM). Products CRUD deferred.
+- 10 new pytest cases + 6 new vitest cases. Full suite: pytest 160, vitest 33.
+
 - T-021 Questions screen: POST `/api/questions` (creates version 1 + auto display_order; 409 on duplicate; 422 on bad id or group) and PATCH `/api/questions/{id}` (text change → new QuestionVersion with change_reason required, closes previous valid_to; `minor=True` overwrites in place; retire via `active=false`; tags and display_order patched freely). `frontend/src/pages/Questions.tsx` lists active questions (toggle for retired), group filter, Edit and Create dialogs, and an **Ask** button per row that routes to `/ask?q=...` — the Ask page now reads the `q` query param for its initial text. Reorder + sets + CSV import/export deferred.
 - 8 new pytest cases + 5 new vitest cases. Full suite: pytest 150, vitest 27.
 
