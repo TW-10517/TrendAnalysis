@@ -1,13 +1,14 @@
 import { Route, Routes } from "react-router-dom"
 import { Layout } from "./components/Layout"
 import { Placeholder } from "./pages/Placeholder"
+import { Overview } from "./pages/Overview"
 
 // BrowserRouter is in main.tsx; nesting another one here would crash the app.
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Placeholder name="Overview" task="T-019" />} />
+        <Route index element={<Overview />} />
         <Route path="heatmap" element={<Placeholder name="Heatmap" task="T-023" />} />
         <Route path="responses" element={<Placeholder name="Responses" task="T-022" />} />
         <Route path="citations" element={<Placeholder name="Citations" task="T-024" />} />

@@ -30,6 +30,9 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | Full suite after T-017 | `.venv\Scripts\python -m pytest -q` | 136 | 0 | 0 | +9 from 127 |
 | 2026-12-02 (s2) | T-018 frontend shell | `npx vitest run` | 10 | 0 | 0 | Sidebar ANALYZE/OPERATE groups + Next run card, every nav link present, header reflects the active route, filter bar shows on analysis routes and hides on OPERATE routes, comparable-only toggle, KpiCard/TableCard/ChartCard rendering + Export button |
 | 2026-12-02 (s2) | T-018 build + lint | `npm run build`; `npx oxlint` | — | 0 | 0 | tsc + vite build pass; oxlint clean |
+| 2026-12-02 (s2) | BUG-016 Router nesting | `node --input-type=module` → jsdom execute `dist/assets/index-*.js` | 1 | 0 | 0 | Pre-fix: "You cannot render a <Router> inside another <Router>" and empty `#root`. Post-fix: root contains 5202 chars with ANALYZE and Overview rendered |
+| 2026-12-02 (s2) | T-019 Overview | `npx vitest run` | 16 | 0 | 0 | +6 new cases: 5 KPI cards + n total, by-AI breakdown + brand share, Dospara block + top-URLs table, risk alerts (low n / missing AI / cited-not-named), no-data alert, 500 error state |
+| 2026-12-02 (s2) | T-019 build + lint | `npm run build`; `npx oxlint` | — | 0 | 0 | tsc + vite build pass; 2 useApi style warnings (set-state-in-effect, exhaustive-deps) — accepted for standard async-fetch pattern |
 
 ## Outstanding failures
 

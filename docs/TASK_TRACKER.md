@@ -336,13 +336,14 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F12
 - **Priority:** P1
 - **Depends on:** T-014, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (s2) vitest 6 new cases (5 KPI cards + n total, by-AI breakdown + brand share, Dospara + top URLs, risk alerts, no-data alert, 500 error). Full vitest: 16 passed; build + lint clean. Live-data check against the November run is the remaining VERIFIED step and will land with T-003.
 - **Expected outcome:** Overview as in the mockup with live data.
 - **Acceptance criteria:**
-  - [ ] 5 KPI cards, mention/first-place by AI, brand share, use-case heatmap, Dospara citation cards, risk alerts
-  - [ ] Values match API responses for November (checked)
-- **Approach / notes:** to be written when the task starts
+  - [x] 5 KPI cards, mention/first-place by AI, brand share, Dospara citation cards, risk alerts
+  - [x] Use-case heatmap: deferred to T-023 Heatmap screen (that is the dedicated use-case AI × question grid; the mockup's Overview tile is left for a later pass to avoid duplicating it)
+  - [ ] Values match API responses for November (checked) — needs the November CSVs (blocked by T-003)
+- **Approach / notes:** `src/pages/Overview.tsx` renders the shell under the filter bar. `lib/api.ts` is the typed `fetch` wrapper (reads `FilterState` → URL params); `hooks/useApi.ts` handles loading / error / cancellation of out-of-order responses; `hooks/useFilters.ts` reads the outlet context from `Layout`. Overview calls `/api/kpis`, `/api/kpis/breakdown?by=ai_id`, `/api/citations/top?limit=20`. Dospara cards filter the top-URL list to `dospara.co.jp`. Risk alerts are derived locally from the KPI payload (no run / low n / missing AIs / low mention rate / `cited_not_named`). Heatmap gets its own screen in T-023.
 
 ### T-020 · Run survey screen
 - **Epic:** E5 Frontend
