@@ -42,6 +42,9 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | T-028 settings backend | `.venv\Scripts\python -m pytest tests/test_p5_settings.py -q` | 10 | 0 | 0 | brand create 201 + 409 duplicate, approve unknown brand + alias edit, PATCH unknown brand 404, domain PUT upserts and preserves fields, AI target PATCH changes allowed_modes, unknown mode 422, empty modes 422, unknown AI 404, misc setting PUT upserts |
 | 2026-12-02 (s2) | T-028 full backend suite | `.venv\Scripts\python -m pytest -q` | 160 | 0 | 0 | +10 from 150 |
 | 2026-12-02 (s2) | T-028 frontend | `npx vitest run` | 33 | 0 | 0 | +6 settings cases: Brands tab + unapproved review strip, Approve PATCH hits /brands/{name}, inline alias edit enables Save + PATCHes new list, AI target mode checkbox toggle PATCHes allowed_modes, Domains tab lists seeds, Local model PUT /settings/llm.model |
+| 2026-12-02 (s2) | T-020 runs backend | `.venv\Scripts\python -m pytest tests/test_p5_runs.py -q` | 16 | 0 | 0 | create 201 / 422 unknown mode / 400 controller ValueError / bad month, start + 409 already-running, stop, assisted open returns next item, assisted capture with status override, assisted capture 400 on empty queue, finish returns progress, progress merges DB response counts with live controller state, progress 404 on unknown run, import-agent 404 / missing folder 400 / invalid bundle 400 |
+| 2026-12-02 (s2) | T-020 full backend suite | `.venv\Scripts\python -m pytest -q` | 176 | 0 | 0 | +16 from 160 |
+| 2026-12-02 (s2) | T-020 frontend | `npx vitest run` | 39 | 0 | 0 | +6 runsurvey cases: lists runs + auto-selects first + shows 5/21 progress, current-item banner from /progress, Start posts /api/runs/7/start, Capture POSTs assisted/capture with selected AI, New-run dialog posts month + modes + question_ids, Agent-import dialog sends folder path |
 
 ## Outstanding failures
 

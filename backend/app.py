@@ -25,6 +25,10 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     from .collector_runtime import LazyBrowserCollector
     app.state.ask_collector = LazyBrowserCollector()
 
+    # Monthly run controller (T-020). Tests inject a fake via app.dependency_overrides.
+    from collector.runner import RunController
+    app.state.run_controller = RunController(factory)
+
     @app.on_event("shutdown")
     def _close_collector() -> None:
         app.state.ask_collector.shutdown()

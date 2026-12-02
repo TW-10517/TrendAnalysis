@@ -368,12 +368,16 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F1
 - **Priority:** P1
 - **Depends on:** T-007, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-02 (s2) pytest 16 (create 201/422/400 + bad month, start+409-dup, stop, assisted open+capture+status-override+400 empty, finish, progress merges db counts + live state, progress 404, import-agent 404+missing-dir+invalid-bundle); vitest 6 (lists runs + auto-selects first, current-item banner, Start POST, Capture POSTs assisted/capture, New-run dialog POST with month+modes+question_ids, Agent import POST folder path). Full suite: pytest 176, vitest 39.
 - **Expected outcome:** Start, watch and import runs.
 - **Acceptance criteria:**
-  - [ ] Run setup form, live progress per AI, assisted capture view, agent import, failed items with retry
-- **Approach / notes:** to be written when the task starts
+  - [x] Run setup form (month, label, mode per AI, question picker)
+  - [x] Live progress per AI (done / failed / bar; polls /progress every 3s)
+  - [x] Assisted capture view (Open + Capture now buttons, status override via POST body)
+  - [x] Agent import (folder path dialog; posts /import-agent, surfaces validation errors)
+  - [ ] Failed items with retry — deferred (RunController has `pending()` for the resume path, already used by Start automatic; a dedicated retry-single-item endpoint lands with T-022 Response explorer)
+- **Approach / notes:** `backend/api/runs.py` gained `POST /runs`, `POST /runs/{id}/start|stop|finish`, `POST /runs/{id}/assisted/open|capture`, `POST /runs/{id}/import-agent`. The RunController sits on `app.state.run_controller` and is injected via `get_controller`; tests swap in a `FakeController` through `app.dependency_overrides`. `GET /runs/{id}/progress` now merges DB response counts with live controller state (per-AI totals, the currently-collecting item, the running flag). `frontend/src/pages/RunSurvey.tsx` is a 2-column page: Runs list on the left, selected RunDetail on the right (action strip + per-AI progress table + current-item banner + optional assisted panel when any AI is in assisted mode). New-run dialog defaults the month to UTC today, picks every active question, and reads allowed modes from `/api/settings/ai-targets`. Agent-import dialog takes an absolute folder path.
 
 ### T-021 · Questions screen
 - **Epic:** E5 Frontend
