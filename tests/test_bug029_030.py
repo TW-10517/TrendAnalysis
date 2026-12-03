@@ -86,3 +86,20 @@ def test_responses_export_has_spec_columns(app_with_runs):
     header = next(csv.reader(io.StringIO(body)))
     for col in ("brands_all", "products", "reasons", "specs", "cited_urls", "misinformation"):
         assert col in header, col
+
+
+def test_report_published_in_old_format_still_downloads(app_with_runs):
+    """Code review: frozen reports keep their stored shape; rendering must not fail on it."""
+    from backend.reporting import ReportBundle, render_pdf, render_pptx
+    old = ReportBundle(run_id=1, month="2026-11", generated_at="2026-12-01", analyser="v1", summary="old",
+                       items={"headline_kpis": {"n": 2, "mention_rate": {"k": 1, "n": 2, "value": 0.5}},
+                              "site_actions": [{"url": "https://x"}], "risks": ["Small sample"]})
+    assert render_pdf(old)[:4] == b"%PDF"
+    assert render_pptx(old)[:2] == b"PK"
+
+
+def test_risk_quote_falls_back_to_dospara():
+    from backend.reporting import _quote
+    text = "x" * 200 + "ドスパラは避けた方がいい" + "y" * 200
+    assert "ドスパラ" in _quote(text, ("GALLERIA", "ドスパラ"))
+    assert _quote("abc", ("GALLERIA",)) == "abc"

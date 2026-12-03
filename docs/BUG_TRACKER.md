@@ -16,6 +16,8 @@
 | BUG-028 | medium | Pages naming only GALLERIA or only a competitor were filed as official sites | Fixed | 2026-12-03 (P3-4 review) | 2026-12-03 | 2026-12-03 |
 | BUG-029 | medium | Monthly report contents incomplete vs spec: heatmap not AI x question, risks without quotes, no reasons, no next actions with data, no run log, spec-match KPI missing | Fixed | 2026-12-03 (P3-4 review) | 2026-12-03 | 2026-12-03 |
 | BUG-030 | low | /api/sites total = page length; re-surveying a run adds duplicate observations; responses export lacks some spec columns | Fixed | 2026-12-03 (P3-4 review) | 2026-12-03 | 2026-12-03 |
+| BUG-031 | high | PDF/PPTX of a report published before the BUG-029 rework failed (renderer assumed the new item shape) | Fixed | 2026-12-03 (code review) | 2026-12-03 | 2026-12-03 |
+| BUG-032 | low | Risk quote never fell back to the ドスパラ passage (first lookup always returned text) | Fixed | 2026-12-03 (code review) | 2026-12-03 | 2026-12-03 |
 | BUG-016 | high | Site survey (T-013) did not follow the spec: contribution judged from page ranks only, generic next actions, own-page SEO marked "no action", streak counted any month, driving list ignored GALLERIA listing | Fixed | 2026-12-03 (merge check) | 2026-12-03 | 2026-12-03 |
 | BUG-015 | high | "モデル" (the Japanese word "model") was counted as Dell | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-005 | high | Duplicate captures (double click, capture during automatic run) made a run impossible to finish | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
@@ -99,3 +101,9 @@ Independent review of P3-P4 (analysis/, backend/api/, backend/reporting.py); ver
 - BUG-029: the report now follows the spec: cover + 12 items (summary, KPIs with by-AI / by-group / vs previous month or baseline and spec match, big-word interpretation, AI × question heatmap with GALLERIA and own-group scores, share of voice, reasons, citation analysis with top 20 URLs / categories / third-party pages without GALLERIA / cited-not-named per AI / new and dropped URLs, driving sites and top 10 next actions, risk alerts quoting the AI, question and text, up to 3 recommended actions with evidence, run log, design proposals). PDF and PPTX render each item as text plus a real table. Spec match shows a note while the products table is empty.
 - BUG-030: /api/sites total is the full count; a URL re-surveyed in one run shows only its latest observation; the responses export adds brands_all, products, reasons, specs, cited_urls, misinformation.
 - Regression tests: tests/test_bug029_030.py (9). Full suite 188 passed.
+
+### BUG-031 / BUG-032 · Code review of BUG-029/030, T-018, T-019 (2026-12-03)
+Code Review skill: 2 CLAUDE.md compliance reviewers (no violations), 2 independent bug reviewers (both found the same 2 issues, confirmed against the code).
+- BUG-031: frozen reports keep their stored shape, so `section()` now falls back to the item's stored values instead of failing the download. Test: test_report_published_in_old_format_still_downloads.
+- BUG-032: `_quote` takes several words and quotes around the first found (GALLERIA, ガレリア, ドスパラ). Test: test_risk_quote_falls_back_to_dospara.
+Suite: 196 passed.

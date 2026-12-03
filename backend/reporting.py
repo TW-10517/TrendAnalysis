@@ -223,11 +223,13 @@ def _site_actions(observations: list[SiteObservation]) -> dict:
     return {"driving_competitors": [row(o) for o in driving], "next_actions": [row(o) for o in observations[:10]]}
 
 
-def _quote(text: str, needle: str, width: int = 80) -> str:
-    i = text.find(needle) if needle else -1
-    if i < 0:
-        return text[:width]
-    return text[max(0, i - width // 2): i + width // 2]
+def _quote(text: str, needles: tuple[str, ...], width: int = 80) -> str:
+    """The passage around the first needle found; the start of the answer if none is."""
+    for needle in needles:
+        i = text.find(needle)
+        if i >= 0:
+            return text[max(0, i - width // 2): i + width // 2]
+    return text[:width]
 
 
 def risks(session: Session, rows: list[dict], kpis: dict) -> dict:
@@ -244,7 +246,7 @@ def risks(session: Session, rows: list[dict], kpis: dict) -> dict:
                            "quote": m.get("text", "")[:120]})
         if negative:
             alerts.append({"ai": r["ai_id"], "question": r["question_id"], "kind": "negative_mention",
-                           "quote": _quote(text, "GALLERIA") or _quote(text, "ドスパラ")})
+                           "quote": _quote(text, ("GALLERIA", "ガレリア", "ドスパラ"))})
     notes = []
     if kpis.get("n_collected", 0) < 10:
         notes.append("Small sample: fewer than 10 collected answers")
@@ -434,7 +436,19 @@ def _spec_match_text(spec: dict) -> str:
 
 
 def section(bundle: ReportBundle, key: str) -> tuple[list[str], tuple[list[str], list[list]] | None]:
-    """(text lines, optional table) for one report item; shared by the PDF and PPTX renderers."""
+    """(text lines, optional table) for one report item; shared by the PDF and PPTX renderers.
+    A report published before an item existed or changed shape still renders: that item shows
+    its stored values instead of failing the whole download (frozen reports are never rebuilt)."""
+    try:
+        return _section(bundle, key)
+    except (KeyError, TypeError, AttributeError, IndexError):
+        stored = bundle.items.get(key)
+        if stored is None:
+            return ["(not part of this report when it was published)"], None
+        return ["(stored in an earlier report format)", str(stored)[:2000]], None
+
+
+def _section(bundle: ReportBundle, key: str) -> tuple[list[str], tuple[list[str], list[list]] | None]:
     it = bundle.items
     if key == "cover":
         return [f"調査月 / Month: {bundle.month}", f"Run: {bundle.run_id}", f"生成 / Generated: {bundle.generated_at}",
