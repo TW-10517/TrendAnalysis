@@ -7,10 +7,10 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 12 |
-| READY | 1 |
+| BACKLOG | 2 |
+| READY | 2 |
 | IN PROGRESS | 0 |
-| CODE COMPLETE | 11 |
+| CODE COMPLETE | 20 |
 | TESTING | 5 |
 | VERIFIED | 2 |
 | DONE | 0 |
@@ -37,21 +37,21 @@ A task is DONE only when its acceptance criteria are verified.
 | T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | CODE COMPLETE |
 | T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | CODE COMPLETE |
 | T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | CODE COMPLETE |
-| T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | BACKLOG |
-| T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | BACKLOG |
-| T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
-| T-021 | Questions screen | E5 Frontend | P1 | T-002, T-018 | BACKLOG |
-| T-022 | Response explorer | E5 Frontend | P1 | T-015, T-018 | BACKLOG |
+| T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | CODE COMPLETE |
+| T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | CODE COMPLETE |
+| T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | CODE COMPLETE |
+| T-021 | Questions screen | E5 Frontend | P1 | T-002, T-018 | CODE COMPLETE |
+| T-022 | Response explorer | E5 Frontend | P1 | T-015, T-018 | CODE COMPLETE |
 | T-023 | Heatmap screen | E5 Frontend | P2 | T-014, T-018 | CODE COMPLETE |
-| T-024 | Citations and Site actions screens | E5 Frontend | P1 | T-013, T-018 | BACKLOG |
-| T-025 | Compare months screen | E5 Frontend | P1 | T-011, T-018 | BACKLOG |
+| T-024 | Citations and Site actions screens | E5 Frontend | P1 | T-013, T-018 | CODE COMPLETE |
+| T-025 | Compare months screen | E5 Frontend | P1 | T-011, T-018 | CODE COMPLETE |
 | T-026 | Competitors screen | E5 Frontend | P2 | T-014, T-018 | CODE COMPLETE |
 | T-027 | Reports screen | E5 Frontend | P2 | T-017, T-018 | CODE COMPLETE |
-| T-028 | Settings screen | E5 Frontend | P1 | T-018 | BACKLOG |
+| T-028 | Settings screen | E5 Frontend | P1 | T-018 | CODE COMPLETE |
 | T-029 | First test run on all AIs | E6 Verification | P1 | T-007, T-020 | BACKLOG |
 | T-030 | Analyser accuracy check | E6 Verification | P1 | T-012 | BACKLOG |
 | T-031 | Legal confirmation per AI | E6 Verification | P1 | none | READY |
-| T-032 | Release checklist | E6 Verification | P1 | T-029, T-030, T-031 | BACKLOG |
+| T-032 | Release checklist | E6 Verification | P1 | T-029, T-030, T-031 | READY |
 | T-033 | On-demand "Ask now" query | E5 Frontend / E2 Collection | P1 | T-006, T-018 | CODE COMPLETE |
 
 ## Tasks
@@ -540,9 +540,11 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** all
 - **Priority:** P1
 - **Depends on:** T-029, T-030, T-031
-- **Status:** BACKLOG
+- **Status:** READY (checklist drafted; waits on T-029/T-030/T-031 to be ticked)
 - **Test status:** not tested
 - **Expected outcome:** Honest release-readiness assessment.
 - **Acceptance criteria:**
-  - [ ] RELEASE_CHECKLIST.md completed with a decision
-- **Approach / notes:** to be written when the task starts
+  - [x] RELEASE_CHECKLIST.md structured with project-specific items (10 sections: functional, defects, tests, data, config, security, install, rollback, docs, operations)
+  - [ ] Each item ticked or explicitly waived with a reason
+  - [ ] Decision recorded (READY / READY WITH CONDITIONS / NOT READY) with sign-off
+- **Approach / notes:** Template specialised for this project — append-only listener regression, 127.0.0.1 binding, Ollama model check, CAPTCHA / login never automated, published snapshots frozen, per-AI legal (T-031), PC install via scripts\setup/start/test.cmd. Checklist is a doc, not code — nothing to test; the test here is "every line is answerable". Walk it during the first PC rehearsal and record a decision in the Readiness assessment block.
