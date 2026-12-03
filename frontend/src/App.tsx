@@ -1,12 +1,12 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Citations } from './pages/Citations'
+import { Collect } from './pages/Collect'
 import { Heatmap } from './pages/Heatmap'
 import { Overview } from './pages/Overview'
 import { Planned } from './pages/Planned'
 import { Questions } from './pages/Questions'
 import { Responses } from './pages/Responses'
-import { RunSurvey } from './pages/RunSurvey'
 import { Sites } from './pages/Sites'
 
 const SCREENS: { path: string; title: string; task: string; filters?: boolean }[] = [
@@ -21,7 +21,7 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Overview />} />
-        <Route path="/run" element={<RunSurvey />} />
+        <Route path="/run" element={<Collect />} />
         <Route path="/questions" element={<Questions />} />
         <Route path="/responses" element={<Responses />} />
         <Route path="/heatmap" element={<Heatmap />} />

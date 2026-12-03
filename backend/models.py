@@ -55,7 +55,7 @@ class AITarget(Base):
     name: Mapped[str] = mapped_column(String(80))
     kind: Mapped[str] = mapped_column(String(20), default="consumer_page")
     url_template: Mapped[str] = mapped_column(String(300), default="")
-    allowed_modes: Mapped[list] = mapped_column(JSON, default=lambda: ["assisted"])
+    allowed_modes: Mapped[list] = mapped_column(JSON, default=lambda: ["automatic"])
     display_order: Mapped[int] = mapped_column(Integer, default=0)
 
 

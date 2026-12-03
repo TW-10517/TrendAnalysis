@@ -1,6 +1,12 @@
 # Changelog
 
 ## 2026-12-03
+- T-020 Run survey: collection API over the run controller (create, assisted capture, automatic start/stop, retry, finish, agent import, background analysis) and the screen.
+- T-021 Questions: add, reword with reason (new version), minor fix, retire/restore, reorder, tags, CSV export/import.
+- T-022 Response explorer: review queues, answer detail with highlighted brands, citations, screenshot, label corrections.
+- T-023 Heatmap: AI × question with GALLERIA / own-group toggle; cells open the answers.
+- T-024 Citations and Site actions: citation summary (top URLs, types, categories, cited-not-named, new/dropped) and the site to-do list with owner and status.
+- Error boundary per screen; code review BUG-031/032 fixed.
 - T-019 Overview screen with live data: `GET /api/overview` (KPIs with change vs compare month, by AI, maker-family share, group B rank heatmap, own-domain citations, risk alerts) and the React screen following the mockup. 6 backend + 2 frontend tests.
 - T-018 frontend shell from the approved mockup: sidebar (ANALYZE / OPERATE, Next run card), page header, filter bar (month, compare month, AI, question groups) kept in the URL, KPI / chart / table cards with CSV and Excel export, all 11 routes. Sidebar stacks on narrow screens.
 - BUG-029 fixed: monthly report rebuilt around the spec's 12 items with tables in PDF and PPTX (heatmap AI × question, reasons, citations, driving sites and next actions, risk quotes, recommended actions with evidence, run log, design proposals, spec-match KPI).

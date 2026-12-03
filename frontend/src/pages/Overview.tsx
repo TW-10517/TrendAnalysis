@@ -271,11 +271,11 @@ export function Overview() {
     <>
       <PageHeader title="Overview" meta={meta} actions={<>
         {run && <a className={buttonClass.secondary} href={`/api/reports/${run.id}/pdf?draft=true`}>Export report</a>}
-        <Link className={buttonClass.primary} to="/run">Start new run</Link>
+        <Link className={buttonClass.primary} to="/run">Collect</Link>
       </>} />
       <FilterBar count={loaded && `n = ${loaded.n_collected} answers`} />
       {res.error && <Notice tone="error">Could not load the overview ({res.error}). Check that the app is running, then reload.</Notice>}
-      {d?.empty && <Notice>No survey data yet. Start a run from Run survey, or import November's results, and the overview fills in.</Notice>}
+      {d?.empty && <Notice>No survey data yet. Press Collect and the overview fills in when the answers are analysed.</Notice>}
       {loaded && <OverviewBody d={loaded} loading={res.loading} />}
     </>
   )

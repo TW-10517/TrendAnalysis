@@ -1,4 +1,4 @@
-"""Run controller (T-007) with assisted capture (T-004) and automatic collection (T-006).
+"""Run controller (T-007) with automatic collection (T-006). Every answer is written to the run's collect folder first.
 
 A run's answers are appended to its collect folder as soon as they are captured, so a stopped
 or crashed run resumes at the next item. `finish()` imports the folder through the validated
@@ -199,47 +199,7 @@ class RunController:
         t["end"] = _now()
         f.write_text(m.model_dump_json(indent=2), encoding="utf-8")
 
-    # ---- assisted mode (T-004) -----------------------------------------------------------------------
-    def assisted_open(self, run_id: int, ai_id: str) -> Item | None:
-        """Open the AI's home page in the tool's browser for a person to ask the next question.
-        The tool types nothing; the person pastes the question shown in the dashboard."""
-        items = self.pending(run_id, ai_id)
-        if not items:
-            return None
-        adapter = self.adapters[ai_id]
-        home = adapter.home_url.split("search?")[0] if adapter.asks_by_url() else adapter.home_url
-        self.worker().call(lambda w: w.page(ai_id).goto(home, wait_until="domcontentloaded"))
-        self._current[run_id] = {"ai_id": ai_id, "key": items[0].key, "mode": "assisted"}
-        return items[0]
-
-    def assisted_capture(self, run_id: int, ai_id: str, status: str | None = None, reason: str = "") -> Item:
-        """Save what is on the page now for the next pending item. A person can override the status."""
-        if self.auto_running(run_id):
-            raise RuntimeError("automatic collection is running for this run; stop it before capturing")
-        adapter = self.adapters[ai_id]
-
-        def grab(w):
-            page = w.page(ai_id)
-            return page.content(), page.url, page.screenshot(full_page=True)
-
-        with self.lock(run_id):
-            items = self.pending(run_id, ai_id)
-            if not items:
-                raise ValueError("no pending items for this AI")
-            item = items[0]
-            if status:  # the person reports a problem; the page is evidence if the browser can give it
-                try:
-                    html, _, shot = self.worker().call(grab)
-                except Exception:  # noqa: BLE001 - browser closed or unavailable: record without a capture
-                    html, shot = "", b""
-                ex = Extraction(status=status, status_reason=reason)
-            else:
-                html, url, shot = self.worker().call(grab)
-                ex = adapter.extract(html, url)
-            self.record(run_id, item, ex, "assisted", html, shot)
-        return item
-
-    # ---- automatic mode (T-006) ------------------------------------------------------------------------
+    # ---- automatic mode (T-006) ----------------------------------------------------------------------
     def start_automatic(self, run_id: int, ai_ids: list[str] | None = None) -> None:
         if self.auto_running(run_id):
             raise RuntimeError("run is already collecting")

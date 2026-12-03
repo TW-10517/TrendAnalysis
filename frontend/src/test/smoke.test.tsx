@@ -8,8 +8,8 @@ import { exportHref, filtersToQuery } from '../lib/api'
 const API: Record<string, unknown> = {
   '/api/runs': [{ id: 2, month: '2026-12', label: '', status: 'done', collector_modes: {}, started_at: null, ended_at: null, responses: 4, ok: 4 },
                 { id: 1, month: '2026-11', label: '', status: 'done', collector_modes: {}, started_at: null, ended_at: null, responses: 4, ok: 3 }],
-  '/api/settings/ai-targets': [{ id: 'A1', name: 'ChatGPT', kind: 'chat', allowed_modes: ['assisted'], display_order: 1 },
-                               { id: 'A4', name: 'Perplexity', kind: 'chat', allowed_modes: ['assisted'], display_order: 4 }],
+  '/api/settings/ai-targets': [{ id: 'A1', name: 'ChatGPT', kind: 'chat', allowed_modes: ['automatic'], display_order: 1 },
+                               { id: 'A4', name: 'Perplexity', kind: 'chat', allowed_modes: ['automatic'], display_order: 4 }],
   '/api/questions': [{ id: 'A01', group: 'A', tags: [], active: true, text: 'AI PC?', version: 1 },
                      { id: 'B01', group: 'B', tags: [], active: false, text: 'x', version: 1 }],
 }
@@ -27,7 +27,7 @@ const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><App /
 test('sidebar has the mockup groups, screens and the active page', async () => {
   at('/questions')
   const nav = screen.getByRole('navigation', { name: 'Main' })
-  for (const label of ['ANALYZE', 'OPERATE', 'Overview', 'Compare months', 'Site actions', 'Run survey', 'Settings'])
+  for (const label of ['ANALYZE', 'OPERATE', 'Overview', 'Compare months', 'Site actions', 'Collect', 'Settings'])
     expect(within(nav).getByText(label)).toBeTruthy()
   expect(within(nav).getByText('Questions').getAttribute('aria-current')).toBe('page')
   expect(await screen.findByText('2 AIs · 1 active questions')).toBeTruthy()

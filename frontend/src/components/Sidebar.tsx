@@ -14,7 +14,7 @@ const NAV = [
     { to: '/responses', label: 'Response explorer' },
   ] },
   { group: 'OPERATE', items: [
-    { to: '/run', label: 'Run survey' },
+    { to: '/run', label: 'Collect' },
     { to: '/questions', label: 'Questions' },
     { to: '/reports', label: 'Reports' },
     { to: '/settings', label: 'Settings' },
@@ -29,7 +29,7 @@ function NextRunCard() {
   return (
     <div className="mt-auto rounded-card border border-line p-3 text-xs leading-normal text-ink-3">
       <div className="font-semibold text-ink">Next run</div>
-      <div>Not scheduled · start it from Run survey</div>
+      <div>Not scheduled · press Collect</div>
       <div className="tabular">
         {nAis == null || nQs == null ? 'Loading…' : `${nAis} AIs · ${nQs} active questions`}
       </div>

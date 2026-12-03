@@ -38,7 +38,7 @@ const PAGE = 50
 
 function LabelEditor({ d, onSaved }: { d: Detail; onSaved: () => void }) {
   const [error, setError] = useState<string | null>(null)
-  if (!d.label) return <p className="text-[13px] text-muted">Not analysed yet. Analyse the run from Run survey.</p>
+  if (!d.label) return <p className="text-[13px] text-muted">Not analysed yet. Analysis runs automatically after Collect.</p>
   const label = d.label
   return (
     <div className="grid grid-cols-2 gap-2">

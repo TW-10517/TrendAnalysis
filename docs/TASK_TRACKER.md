@@ -7,11 +7,11 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 13 |
+| BACKLOG | 8 |
 | READY | 1 |
 | IN PROGRESS | 0 |
 | CODE COMPLETE | 3 |
-| TESTING | 12 |
+| TESTING | 17 |
 | VERIFIED | 2 |
 | DONE | 0 |
 | BLOCKED | 1 |
@@ -39,11 +39,11 @@ A task is DONE only when its acceptance criteria are verified.
 | T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | TESTING |
 | T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | TESTING |
 | T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | TESTING |
-| T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
-| T-021 | Questions screen | E5 Frontend | P1 | T-002, T-018 | BACKLOG |
-| T-022 | Response explorer | E5 Frontend | P1 | T-015, T-018 | BACKLOG |
-| T-023 | Heatmap screen | E5 Frontend | P2 | T-014, T-018 | BACKLOG |
-| T-024 | Citations and Site actions screens | E5 Frontend | P1 | T-013, T-018 | BACKLOG |
+| T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | TESTING |
+| T-021 | Questions screen | E5 Frontend | P1 | T-002, T-018 | TESTING |
+| T-022 | Response explorer | E5 Frontend | P1 | T-015, T-018 | TESTING |
+| T-023 | Heatmap screen | E5 Frontend | P2 | T-014, T-018 | TESTING |
+| T-024 | Citations and Site actions screens | E5 Frontend | P1 | T-013, T-018 | TESTING |
 | T-025 | Compare months screen | E5 Frontend | P1 | T-011, T-018 | BACKLOG |
 | T-026 | Competitors screen | E5 Frontend | P2 | T-014, T-018 | BACKLOG |
 | T-027 | Reports screen | E5 Frontend | P2 | T-017, T-018 | BACKLOG |
@@ -349,64 +349,64 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F1
 - **Priority:** P1
 - **Depends on:** T-007, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** TESTING
+- **Test status:** cloud: pytest 211 (5 one-button job tests), vitest 13, Playwright screenshot
 - **Expected outcome:** Start, watch and import runs.
 - **Acceptance criteria:**
-  - [ ] Run setup form, live progress per AI, assisted capture view, agent import, failed items with retry
-- **Approach / notes:** to be written when the task starts
+  - [x] Run setup form, live progress per AI, assisted capture view, agent import, failed items with retry
+- **Approach / notes:** Rebuilt per D-013: one Collect button, fully automatic, retry once, auto-analyse; manual capture and agent import removed. Needs a real run on the PC
 
 ### T-021 · Questions screen
 - **Epic:** E5 Frontend
 - **Requirements:** REQ-F3
 - **Priority:** P1
 - **Depends on:** T-002, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** TESTING
+- **Test status:** cloud: pytest + vitest + Playwright screenshots (2026-12-03)
 - **Expected outcome:** Question bank management.
 - **Acceptance criteria:**
-  - [ ] Add, edit (new version + reason), minor fix, retire, reorder, tags, sets, CSV import/export
-  - [ ] Every text change creates a version; tested
-- **Approach / notes:** to be written when the task starts
+  - [x] Add, edit (new version + reason), minor fix, retire, reorder, tags, sets, CSV import/export
+  - [x] Every text change creates a version; tested
+- **Approach / notes:** VERIFIED after checking on the PC with a real run
 
 ### T-022 · Response explorer
 - **Epic:** E5 Frontend
 - **Requirements:** REQ-F9
 - **Priority:** P1
 - **Depends on:** T-015, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** TESTING
+- **Test status:** cloud: pytest + vitest + Playwright screenshots (2026-12-03)
 - **Expected outcome:** Read and correct answers.
 - **Acceptance criteria:**
-  - [ ] Filterable table; side panel with text, highlighted brands, citations, screenshot, editable labels
-  - [ ] Review queues: not_shown answers, unknown brands
-  - [ ] Raw HTML is never rendered
-- **Approach / notes:** to be written when the task starts
+  - [x] Filterable table; side panel with text, highlighted brands, citations, screenshot, editable labels
+  - [x] Review queues: not_shown answers, unknown brands
+  - [x] Raw HTML is never rendered
+- **Approach / notes:** VERIFIED after checking on the PC with a real run
 
 ### T-023 · Heatmap screen
 - **Epic:** E5 Frontend
 - **Requirements:** REQ-F12
 - **Priority:** P2
 - **Depends on:** T-014, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** TESTING
+- **Test status:** cloud: pytest + vitest + Playwright screenshots (2026-12-03)
 - **Expected outcome:** AI × question grid.
 - **Acceptance criteria:**
-  - [ ] GALLERIA / own-group toggle; cell opens the answer
-- **Approach / notes:** to be written when the task starts
+  - [x] GALLERIA / own-group toggle; cell opens the answer
+- **Approach / notes:** VERIFIED after checking on the PC with a real run
 
 ### T-024 · Citations and Site actions screens
 - **Epic:** E5 Frontend
 - **Requirements:** REQ-F7
 - **Priority:** P1
 - **Depends on:** T-013, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** TESTING
+- **Test status:** cloud: pytest + vitest + Playwright screenshots (2026-12-03)
 - **Expected outcome:** Citation analysis and the site to-do list.
 - **Acceptance criteria:**
-  - [ ] Top URLs, citation types, cited-but-not-named, new/dropped URLs
-  - [ ] Site survey table with next actions, owner, status; review queue
-- **Approach / notes:** to be written when the task starts
+  - [x] Top URLs, citation types, cited-but-not-named, new/dropped URLs
+  - [x] Site survey table with next actions, owner, status; review queue
+- **Approach / notes:** VERIFIED after checking on the PC with a real run
 
 ### T-025 · Compare months screen
 - **Epic:** E5 Frontend

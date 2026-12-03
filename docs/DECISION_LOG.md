@@ -14,3 +14,8 @@
 | D-010 | 2026-12-02 | UI components written in-repo with Tailwind in the shadcn/ui style instead of running the shadcn CLI | The CLI downloads from ui.shadcn.com at setup time; in-repo components keep setup offline and match the mockup tokens exactly | shadcn CLI | Claude (routine) |
 | D-011 | 2026-12-02 | Adapters read pages from saved HTML (BeautifulSoup) and keep browser driving thin | Extraction can be tested offline and re-run on saved pages after a site change | Read the live DOM only | Claude (routine) |
 | D-012 | 2026-12-02 | Local model: qwen2.5:7b via Ollama on CPU; rules do the countable work and the model only the judgement calls | The run PC has no GPU; qwen2.5, qwen2.5-coder and nomic-embed-text are installed, and qwen2.5 is the general model with usable Japanese | qwen3 14B (needs a GPU), cloud APIs (D-002) | User (no GPU) + Claude |
+
+## D-013 · Collection is fully automatic (2026-12-03)
+- **Decision (user):** no manual steps. One **Collect** button asks every active question in every AI, saves the answers, retries failures once, closes the run and analyses it. Hand-held capture, the agent-folder import and the Finish button are removed.
+- **Consequence:** AI targets default to `allowed_modes = ["automatic"]` (old untouched `["assisted"]` defaults are upgraded at start-up). The per-AI switch in Settings still decides which AIs are asked.
+- **Risk accepted by the user:** the AIs' terms may restrict automated use (RISK-001 / T-031 still open); logins and bot checks are recorded as "not collected", never bypassed.

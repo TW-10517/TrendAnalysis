@@ -72,13 +72,6 @@ def test_detect_block(html, status):
     assert (got[0] if got else None) == status
 
 
-def test_agent_prompt_documents_every_status():
-    from backend.models import STATUS_CODES
-    from backend import config
-    text = (config.ROOT / "collector/agent/AGENT_PROMPT.md").read_text(encoding="utf-8")
-    for code in STATUS_CODES:
-        if code != "not_collected_other":
-            assert f"`{code}`" in text
 
 
 # ---- run controller with a fake browser -----------------------------------------------------------
@@ -133,27 +126,6 @@ def factory(tmp_path):
     return f
 
 
-def test_assisted_capture_resume_and_finish(factory, tmp_path, fixtures):
-    rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(page(fixtures, "chatgpt.html")))
-    run_id = rc.create_run("2026-12", "test", ["Q01", "Q08", "N01"], {"A1": "assisted"})
-    assert [i.key for i in rc.plan(run_id)] == ["A1-Q01-1", "A1-Q01-2", "A1-Q08-1", "A1-Q08-2", "A1-N01-1"]
-    first = rc.assisted_open(run_id, "A1")
-    assert first.key == "A1-Q01-1"
-    rc.assisted_capture(run_id, "A1")
-    rc.assisted_capture(run_id, "A1", status="login_wall", reason="login prompt")
-    # a new controller (e.g. after a crash) resumes at the next item
-    rc2 = RunController(factory, tmp_path / "runs", worker=FakeWorker("<html></html>"))
-    assert rc2.pending(run_id)[0].key == "A1-Q08-1"
-    p = rc2.progress(run_id)["per_ai"]["A1"]
-    assert p["done"] == 2 and p["failed"] == 1 and p["total"] == 5
-    rc2.finish(run_id)
-    with factory() as s:
-        run = s.get(Run, run_id)
-        assert run.status == "collected" and "A1" in run.ai_timings
-        resp = s.scalars(select(Response).where(Response.run_id == run_id).order_by(Response.id)).all()
-        assert [r.status for r in resp] == ["ok", "login_wall"]
-        assert resp[0].collector_mode == "assisted" and resp[0].screenshot_path.endswith(".png")
-        assert s.scalar(select(Citation).where(Citation.response_id == resp[0].id)) is not None
 
 
 def allow(factory, ai_id, *modes):
@@ -184,7 +156,7 @@ def test_unknown_question_rejected(factory, tmp_path):
 # ---- regression tests for the P1-P2 code review (2026-12-02) ------------------------------------
 def test_review1_double_capture_does_not_block_finish(factory, tmp_path, fixtures):
     rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(page(fixtures, "chatgpt.html")))
-    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "assisted"}, attempts={"A": 1})
+    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "automatic"}, attempts={"A": 1})
     item = rc.plan(run_id)[0]
     rc.record(run_id, item, Extraction(text="a"), "assisted")
     rc.record(run_id, item, Extraction(text="b"), "assisted")  # second click: ignored
@@ -198,20 +170,11 @@ def test_review1_double_capture_does_not_block_finish(factory, tmp_path, fixture
         assert [r.text for r in s.scalars(select(Response).where(Response.run_id == run_id))] == ["c"]
 
 
-def test_review1_capture_refused_while_automatic_runs(factory, tmp_path):
-    import threading
-    allow(factory, "A1", "assisted", "automatic")
-    rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
-    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "automatic"}, attempts={"A": 1})
-    rc._threads[run_id] = threading.Thread(target=lambda: threading.Event().wait(1))
-    rc._threads[run_id].start()
-    with pytest.raises(RuntimeError, match="stop it before capturing"):
-        rc.assisted_capture(run_id, "A1")
 
 
 def test_review2_half_written_line_does_not_break_resume(factory, tmp_path):
     rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
-    run_id = rc.create_run("2026-12", "t", ["Q01", "Q02"], {"A1": "assisted"}, attempts={"A": 1})
+    run_id = rc.create_run("2026-12", "t", ["Q01", "Q02"], {"A1": "automatic"}, attempts={"A": 1})
     rc.record(run_id, rc.plan(run_id)[0], Extraction(text="ok"), "assisted")
     with open(rc.folder(run_id) / "responses.jsonl", "a", encoding="utf-8") as f:
         f.write('{"key": "A1-Q02-1", "ai_id": "A1", "quest')  # power cut mid-write
@@ -231,7 +194,7 @@ def test_review3_answer_text_cannot_set_block_status(fixtures):
 def test_review4_orphan_citations_from_a_crash_are_dropped(factory, tmp_path):
     from backend.importer import CitationRecord, append_record
     rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
-    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "assisted"}, attempts={"A": 1})
+    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "automatic"}, attempts={"A": 1})
     append_record(rc.folder(run_id), "citations.jsonl",
                   CitationRecord(response_key="A1-Q01-1", position=1, url="https://old.example/", capture_id="dead"))
     from collector.extract import ExtractedCitation
@@ -258,7 +221,7 @@ def test_review7_run_validation(factory, tmp_path):
     rc = RunController(factory, tmp_path / "runs", worker=FakeWorker(""))
     with factory() as s:
         before = s.query(Run).count()
-    for modes in ({"A1": "auto"}, {"A1": "automatic"}, {"ZZ": "assisted"}):
+    for modes in ({"A1": "auto"}, {"A1": "assisted"}, {"ZZ": "automatic"}):  # unknown mode, mode not allowed, unknown AI
         with pytest.raises(ValueError):
             rc.create_run("2026-12", "t", ["Q01"], modes)
     with pytest.raises(Exception):
@@ -267,7 +230,7 @@ def test_review7_run_validation(factory, tmp_path):
         assert s.query(Run).count() == before  # nothing half-created
     with pytest.raises(ValueError, match="does not exist"):
         rc.start_automatic(999)
-    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "assisted"}, attempts={"A": 1})
+    run_id = rc.create_run("2026-12", "t", ["Q01"], {"A1": "automatic"}, attempts={"A": 1})
     rc.finish(run_id)
     with pytest.raises(ValueError, match="only collecting runs"):
         rc.start_automatic(run_id)

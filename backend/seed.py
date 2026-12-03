@@ -94,8 +94,11 @@ DOMAINS = [
 def seed(session: Session) -> None:
     """Idempotent: only inserts what is missing."""
     for ai_id, name, url, order in AI_TARGETS:
-        if session.get(AITarget, ai_id) is None:
-            session.add(AITarget(id=ai_id, name=name, url_template=url, display_order=order, allowed_modes=["assisted"]))
+        target = session.get(AITarget, ai_id)
+        if target is None:
+            session.add(AITarget(id=ai_id, name=name, url_template=url, display_order=order, allowed_modes=["automatic"]))
+        elif target.allowed_modes == ["assisted"]:  # untouched old default: collection is automatic now (D-013)
+            target.allowed_modes = ["automatic"]
     for order, (qid, group, text, tags) in enumerate(QUESTIONS, start=1):
         if session.get(Question, qid) is None:
             q = Question(id=qid, group=group, tags=tags, display_order=order)
