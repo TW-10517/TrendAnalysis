@@ -53,3 +53,15 @@ def test_heatmap_best_rank_over_attempts_and_unranked_mention():
 def test_own_citations_counts_named_among_citing():
     rows = [_row("A1", "Q1", cited=True, score=2), _row("A1", "Q2", cited=True), _row("A3", "Q3", cited=False, score=3)]
     assert own_citations(rows) == [{"ai_id": "A1", "citing": 2, "named": 1}]
+
+
+def test_heatmap_grid_has_both_scores_and_answer_ids(app_with_runs):
+    client, _ = app_with_runs
+    h = client.get("/api/heatmap", params={"months": "2026-11"}).json()
+    assert h["month"] == "2026-11" and h["rows"] and h["ais"]
+    cell = next(c for row in h["rows"] for c in row["cells"].values())
+    assert {"galleria", "own_group", "rank", "collected", "answers", "response_ids", "statuses"} <= set(cell)
+    assert cell["answers"] == len(cell["response_ids"]) >= cell["collected"]
+    assert [r["group"] for r in h["rows"]] == sorted(r["group"] for r in h["rows"])
+    a = client.get("/api/heatmap", params={"months": "2026-11", "ai": "A1"}).json()
+    assert a["ais"] in ([], ["A1"])

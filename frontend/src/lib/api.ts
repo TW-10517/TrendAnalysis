@@ -9,7 +9,7 @@ export type RunSummary = {
 export type AITarget = { id: string; name: string; kind: string; allowed_modes: string[]; display_order: number }
 export type QuestionRow = { id: string; group: string; tags: string[]; active: boolean; text: string; version: number }
 
-export type Filters = { months: string[]; compare_month: string | null; ai: string[]; group: string[] }
+export type Filters = { months: string[]; compare_month: string | null; ai: string[]; group: string[]; question?: string[] }
 
 /** Same parameter names as backend/api/filters.py; lists repeat the key (months=a&months=b). */
 export function filtersToQuery(f: Filters): URLSearchParams {
@@ -18,6 +18,7 @@ export function filtersToQuery(f: Filters): URLSearchParams {
   if (f.compare_month) q.set('compare_month', f.compare_month)
   f.ai.forEach((a) => q.append('ai', a))
   f.group.forEach((g) => q.append('group', g))
+  f.question?.forEach((x) => q.append('question', x))
   return q
 }
 
@@ -35,4 +36,14 @@ export function exportHref(table: 'responses' | 'citations' | 'sites', format: '
 
 export function pct(r: Rate | null | undefined, digits = 0): string {
   return r && r.value != null ? `${(r.value * 100).toFixed(digits)}%` : '–'
+}
+
+export async function sendJSON<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    method, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(typeof data?.detail === 'string' ? data.detail : `${path} returned ${res.status}`)
+  return data as T
 }

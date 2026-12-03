@@ -1,17 +1,17 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { Citations } from './pages/Citations'
+import { Heatmap } from './pages/Heatmap'
 import { Overview } from './pages/Overview'
 import { Planned } from './pages/Planned'
+import { Questions } from './pages/Questions'
+import { Responses } from './pages/Responses'
+import { RunSurvey } from './pages/RunSurvey'
+import { Sites } from './pages/Sites'
 
 const SCREENS: { path: string; title: string; task: string; filters?: boolean }[] = [
   { path: '/compare', title: 'Compare months', task: 'T-025' },
-  { path: '/heatmap', title: 'Heatmap', task: 'T-023' },
   { path: '/competitors', title: 'Competitors', task: 'T-026' },
-  { path: '/citations', title: 'Citations', task: 'T-024' },
-  { path: '/sites', title: 'Site actions', task: 'T-024' },
-  { path: '/responses', title: 'Response explorer', task: 'T-022' },
-  { path: '/run', title: 'Run survey', task: 'T-020', filters: false },
-  { path: '/questions', title: 'Questions', task: 'T-021', filters: false },
   { path: '/reports', title: 'Reports', task: 'T-027', filters: false },
   { path: '/settings', title: 'Settings', task: 'T-028', filters: false },
 ]
@@ -21,6 +21,12 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Overview />} />
+        <Route path="/run" element={<RunSurvey />} />
+        <Route path="/questions" element={<Questions />} />
+        <Route path="/responses" element={<Responses />} />
+        <Route path="/heatmap" element={<Heatmap />} />
+        <Route path="/citations" element={<Citations />} />
+        <Route path="/sites" element={<Sites />} />
         {SCREENS.map((s) => <Route key={s.path} path={s.path} element={<Planned {...s} />} />)}
         <Route path="*" element={<Planned title="Page not found" task="check the address" filters={false} />} />
       </Route>

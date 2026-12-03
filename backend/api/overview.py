@@ -117,3 +117,44 @@ def overview(f: Filters = Depends(common_filters), session: Session = Depends(db
         "ai_names": {a.id: a.name for a in session.scalars(select(AITarget))},
         "question_text": questions,
     }
+
+
+@router.get("/heatmap")
+def heatmap_grid(f: Filters = Depends(common_filters), session: Session = Depends(db)) -> dict:
+    """T-023: AI × question for groups A–C. Per cell: mean GALLERIA and own-group score over
+    collected attempts, best ranks, and the answers behind it so a cell can open them."""
+    months = sorted(set(session.scalars(select(Run.month))), reverse=True)
+    if not months:
+        return {"months": [], "month": None, "rows": [], "ais": []}
+    if not f.months:
+        f = replace(f, months=[months[0]])
+    rows = _rows(session, replace(f, compare_month=None))
+    cells: dict[str, dict[str, dict]] = defaultdict(dict)
+    for r in rows:
+        if r["group"] not in ("A", "B", "C"):
+            continue
+        c = cells[r["question_id"]].setdefault(r["ai_id"], {"galleria": [], "own_group": [], "rank": None,
+                                                              "response_ids": [], "statuses": []})
+        c["response_ids"].append(r["response_id"])
+        c["statuses"].append(r["status"])
+        if r["status"] != "ok":
+            continue
+        c["galleria"].append(r["galleria_score"])
+        c["own_group"].append(r["own_group_score"])
+        if r["galleria_rank"] and (c["rank"] is None or r["galleria_rank"] < c["rank"]):
+            c["rank"] = r["galleria_rank"]
+
+    def mean(xs):
+        return round(sum(xs) / len(xs), 2) if xs else None
+
+    groups = {q: g for q, g in ((r["question_id"], r["group"]) for r in rows)}
+    texts = {qv.question_id: qv.text for qv in session.scalars(select(QuestionVersion).order_by(QuestionVersion.version))}
+    out = [{"question_id": q, "group": groups[q], "text": texts.get(q, ""),
+            "cells": {ai: {"galleria": mean(c["galleria"]), "own_group": mean(c["own_group"]), "rank": c["rank"],
+                           "collected": len(c["galleria"]), "answers": len(c["response_ids"]),
+                           "response_ids": c["response_ids"], "statuses": sorted(set(c["statuses"]))}
+                      for ai, c in sorted(ais.items())}}
+           for q, ais in sorted(cells.items(), key=lambda kv: (groups[kv[0]], kv[0]))]
+    return {"months": months, "month": f.months[0], "rows": out,
+            "ais": sorted({ai for row in out for ai in row["cells"]}),
+            "ai_names": {a.id: a.name for a in session.scalars(select(AITarget))}}

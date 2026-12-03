@@ -54,6 +54,7 @@ class RunController:
         self._current: dict[int, dict] = {}
         self._locks: dict[int, threading.Lock] = {}
         self._locks_guard = threading.Lock()
+        self._retry: dict[int, set[str]] = {}  # failed items queued to be asked again
 
     def lock(self, run_id: int) -> threading.Lock:
         """One lock per run: picking the next item and recording it happen together (review finding 1)."""
@@ -119,13 +120,28 @@ class RunController:
         return [Item(**d) for d in json.loads((self.folder(run_id) / "plan.json").read_text(encoding="utf-8"))]
 
     def pending(self, run_id: int, ai_id: str | None = None) -> list[Item]:
-        done = load_keys(self.folder(run_id))
+        done = load_keys(self.folder(run_id)) - self._retry.get(run_id, set())
         return [i for i in self.plan(run_id) if i.key not in done and (ai_id is None or i.ai_id == ai_id)]
 
+    def latest(self, run_id: int) -> dict[str, dict]:
+        """Last record per item key (a retried item's newest record wins, as in the importer)."""
+        return {r["key"]: r for r in read_lines(self.folder(run_id) / "responses.jsonl") if "key" in r}
+
+    def failed(self, run_id: int) -> list[dict]:
+        return [{"key": k, "ai_id": r["ai_id"], "question_id": r["question_id"], "attempt": r.get("attempt", 1),
+                 "status": r["status"], "status_reason": r.get("status_reason", "")}
+                for k, r in self.latest(run_id).items() if r.get("status") not in ("ok", "not_shown")]
+
+    def retry(self, run_id: int, keys: list[str] | None = None) -> list[str]:
+        """Queue failed items to be asked again; the new record replaces the failed one on import."""
+        failed = {f["key"] for f in self.failed(run_id)}
+        chosen = failed if keys is None else failed & set(keys)
+        self._retry.setdefault(run_id, set()).update(chosen)
+        return sorted(chosen)
+
     def progress(self, run_id: int) -> dict:
-        f = self.folder(run_id)
         statuses: dict[str, dict[str, int]] = {}
-        for r in read_lines(f / "responses.jsonl"):
+        for r in self.latest(run_id).values():
             if "ai_id" in r and "status" in r:
                 statuses.setdefault(r["ai_id"], {}).setdefault(r["status"], 0)
                 statuses[r["ai_id"]][r["status"]] += 1
@@ -144,8 +160,10 @@ class RunController:
     def record(self, run_id: int, item: Item, ex: Extraction, mode: str, html: str = "",
                screenshot: bytes = b"") -> None:
         f = self.folder(run_id)
-        if item.key in load_keys(f):
+        retrying = self._retry.get(run_id, set())
+        if item.key in load_keys(f) and item.key not in retrying:
             return  # already recorded (double click or concurrent capture)
+        retrying.discard(item.key)
         capture = uuid.uuid4().hex[:12]
         shot_rel = html_rel = ""
         if screenshot:
@@ -209,10 +227,15 @@ class RunController:
             if not items:
                 raise ValueError("no pending items for this AI")
             item = items[0]
-            html, url, shot = self.worker().call(grab)
-            ex = adapter.extract(html, url)
-            if status:
-                ex.status, ex.status_reason = status, reason or ex.status_reason
+            if status:  # the person reports a problem; the page is evidence if the browser can give it
+                try:
+                    html, _, shot = self.worker().call(grab)
+                except Exception:  # noqa: BLE001 - browser closed or unavailable: record without a capture
+                    html, shot = "", b""
+                ex = Extraction(status=status, status_reason=reason)
+            else:
+                html, url, shot = self.worker().call(grab)
+                ex = adapter.extract(html, url)
             self.record(run_id, item, ex, "assisted", html, shot)
         return item
 

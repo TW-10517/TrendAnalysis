@@ -10,6 +10,7 @@ export function useFilters(): [Filters, (patch: Partial<Filters>) => void] {
     compare_month: params.get('compare_month'),
     ai: params.getAll('ai'),
     group: params.getAll('group'),
+    question: params.getAll('question'),
   }), [params])
 
   const update = useCallback((patch: Partial<Filters>) => {

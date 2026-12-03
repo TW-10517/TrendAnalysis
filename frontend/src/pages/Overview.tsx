@@ -5,7 +5,7 @@ import { FilterBar } from '../components/FilterBar'
 import { PageHeader } from '../components/PageHeader'
 import { filtersToQuery, getJSON, pct, type Rate } from '../lib/api'
 import { useFilters } from '../lib/filters'
-import { buttonClass, monthLabel } from '../lib/ui'
+import { buttonClass, monthLabel, plural } from '../lib/ui'
 import { useApi } from '../lib/useApi'
 
 type Cell = { rank: number | null; named: boolean; answers: number }
@@ -29,7 +29,6 @@ export type OverviewData = {
 const SUFFIX: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' }
 const ordinal = (n: number) => `${n}${SUFFIX[n] ?? 'th'}`
 const share = (k: number, n: number) => (n ? `${Math.round((k / n) * 100)}%` : '–')
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const of = (r: Rate, what = 'answer') => `${r.k} of ${plural(r.n, what)}`
 const range = (r: Rate) => (r.n && r.low != null && r.high != null ? `${Math.round(r.low * 100)}–${Math.round(r.high * 100)}%` : undefined)
 /** "Mouse (G-Tune, NEXTGEAR, DAIV)" -> "Mouse" */

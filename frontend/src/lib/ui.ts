@@ -8,3 +8,5 @@ export function monthLabel(m: string): string {
   const [y, mo] = m.split('-').map(Number)
   return new Date(y, mo - 1, 1).toLocaleString('en-GB', { month: 'short', year: 'numeric' })
 }
+
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
