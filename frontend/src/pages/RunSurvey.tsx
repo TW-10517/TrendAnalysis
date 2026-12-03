@@ -28,6 +28,30 @@ type Progress = {
 
 const MODES = ["assisted", "agent", "automatic"] as const
 
+const STATUS_LABEL: Record<string, string> = {
+  pending: "Not started",
+  collecting: "Collecting answers",
+  collected: "Ready to analyse",
+  imported: "Imported",
+  analysed: "Analysed",
+  published: "Published",
+}
+
+const MODE_LABEL: Record<string, string> = {
+  assisted: "manual",
+  agent: "agent file",
+  automatic: "automatic",
+}
+
+function friendlyStatus(s: string): string {
+  return STATUS_LABEL[s] ?? s
+}
+
+function makeNameOf(ais: AiTarget[]): (id: string) => string {
+  const map = new Map(ais.map((a) => [a.id, a.name]))
+  return (id) => map.get(id) ?? id
+}
+
 export function RunSurvey() {
   const [runs, setRuns] = useState<Run[] | null>(null)
   const [ais, setAis] = useState<AiTarget[]>([])
@@ -72,7 +96,7 @@ export function RunSurvey() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-[14px] font-semibold text-[var(--color-ink)]">Run survey (T-020)</h2>
+        <h2 className="text-[14px] font-semibold text-[var(--color-ink)]">Run survey</h2>
         <div className="flex gap-2">
           <button
             type="button"
@@ -87,7 +111,7 @@ export function RunSurvey() {
 
       {error && <Card className="p-3 text-[12px] text-[var(--color-alert)]">{error}</Card>}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_1fr]">
         <Card>
           <CardHeader title="Runs" />
           <ul data-testid="runs-list" className="divide-y divide-[var(--color-line)]">
@@ -103,7 +127,7 @@ export function RunSurvey() {
                     {r.month} · {r.label || `Run ${r.id}`}
                   </span>
                   <span className="text-[var(--color-faint)]">
-                    {r.status} · {r.ok}/{r.responses} ok
+                    {friendlyStatus(r.status)} · {r.ok}/{r.responses} answers ok
                   </span>
                 </button>
               </li>
@@ -114,11 +138,13 @@ export function RunSurvey() {
           </ul>
         </Card>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {selected ? (
             <RunDetail
               run={selected}
               progress={progress}
+              ais={ais}
+              questions={questions}
               onChanged={loadRuns}
               onImport={() => setImporting(true)}
             />
@@ -149,25 +175,46 @@ export function RunSurvey() {
   )
 }
 
-function RunDetail({ run, progress, onChanged, onImport }: {
-  run: Run; progress: Progress | null; onChanged: () => void; onImport: () => void
+function RunDetail({ run, progress, ais, questions, onChanged, onImport }: {
+  run: Run; progress: Progress | null; ais: AiTarget[]; questions: Question[];
+  onChanged: () => void; onImport: () => void
 }) {
   const [busy, setBusy] = useState<string | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
-  const [assistedAi, setAssistedAi] = useState<string>(Object.keys(run.collector_modes)[0] ?? "")
+  const [msg, setMsg] = useState<{ kind: "info" | "error"; text: string } | null>(null)
+  const [assistedAi, setAssistedAi] = useState<string>(
+    Object.entries(run.collector_modes).find(([, m]) => m === "assisted")?.[0] ?? "",
+  )
+  const nameOf = useMemo(() => makeNameOf(ais), [ais])
+  const questionText = useMemo(() => {
+    const m = new Map(questions.map((q) => [q.id, q.text]))
+    return (qid: string) => m.get(qid) ?? ""
+  }, [questions])
 
-  const post = async (url: string, body?: unknown) => {
+  const post = async (url: string, successText: string, body?: unknown) => {
     setBusy(url); setMsg(null)
     try {
       const r = await fetch(url, body === undefined ? { method: "POST" } : {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
       })
-      if (!r.ok) setMsg(`${r.status} ${(await r.text()).slice(0, 200)}`)
-      else { setMsg("ok"); onChanged() }
+      if (!r.ok) {
+        const text = (await r.text()).slice(0, 300)
+        setMsg({ kind: "error", text: `Failed (${r.status}): ${text}` })
+      } else {
+        setMsg({ kind: "info", text: successText })
+        onChanged()
+      }
     } finally { setBusy(null) }
   }
 
   const assistedAis = Object.entries(run.collector_modes).filter(([, m]) => m === "assisted").map(([a]) => a)
+  const hasAutomatic = Object.values(run.collector_modes).includes("automatic")
+
+  // Parse the progress key "A1-Q05-1" → { ai, qid, attempt } for a human-readable current-item line.
+  const parseKey = (key: string): { ai: string; qid: string; attempt: string } | null => {
+    const parts = key.split("-")
+    if (parts.length < 3) return null
+    return { ai: parts[0], qid: parts.slice(1, -1).join("-"), attempt: parts[parts.length - 1] }
+  }
 
   return (
     <>
@@ -176,40 +223,61 @@ function RunDetail({ run, progress, onChanged, onImport }: {
           title={`${run.month} · ${run.label || `Run ${run.id}`}`}
           action={
             <span className="tabular rounded-full bg-[var(--color-accent-tint)] px-2 py-0.5 text-[11px] text-[var(--color-accent)]">
-              {run.status}
+              {friendlyStatus(run.status)}
+              {progress?.running ? " · live" : ""}
             </span>
           }
         />
         <div className="space-y-4 p-4">
           <div className="flex flex-wrap gap-2">
-            <button type="button" data-testid="run-start" disabled={busy != null}
-              onClick={() => post(`/api/runs/${run.id}/start`)}
-              className="rounded-md border border-[var(--color-line)] px-3 py-1 text-[12px] hover:bg-[var(--color-page)]">
-              Start automatic
-            </button>
-            <button type="button" data-testid="run-stop" disabled={busy != null}
-              onClick={() => post(`/api/runs/${run.id}/stop`)}
-              className="rounded-md border border-[var(--color-line)] px-3 py-1 text-[12px] hover:bg-[var(--color-page)]">
-              Stop
-            </button>
+            {hasAutomatic && (
+              <button type="button" data-testid="run-start" disabled={busy != null}
+                onClick={() => post(`/api/runs/${run.id}/start`,
+                  "Started. The collector is now going through each question in the background — watch the Progress table below.")}
+                className="rounded-md border border-[var(--color-line)] px-3 py-1 text-[12px] hover:bg-[var(--color-page)] disabled:opacity-50">
+                Start automatic collection
+              </button>
+            )}
+            {hasAutomatic && (
+              <button type="button" data-testid="run-stop" disabled={busy != null}
+                onClick={() => post(`/api/runs/${run.id}/stop`, "Stopped. The run stays open — click Start again to resume.")}
+                className="rounded-md border border-[var(--color-line)] px-3 py-1 text-[12px] hover:bg-[var(--color-page)] disabled:opacity-50">
+                Stop
+              </button>
+            )}
             <button type="button" data-testid="run-finish" disabled={busy != null}
-              onClick={() => post(`/api/runs/${run.id}/finish`)}
+              onClick={() => post(`/api/runs/${run.id}/finish`,
+                "Finished and imported. The run is now ready for analysis — run the analyser from the command line.")}
               className="rounded-md border border-[var(--color-line)] px-3 py-1 text-[12px] hover:bg-[var(--color-page)]">
               Finish & import
             </button>
             <button type="button" data-testid="run-import-agent" onClick={onImport}
               className="rounded-md border border-[var(--color-line)] px-3 py-1 text-[12px] hover:bg-[var(--color-page)]">
-              Import agent run
+              Import agent folder
             </button>
           </div>
-          {msg && <div className="text-[11px] text-[var(--color-faint)]">{msg}</div>}
+          {msg && (
+            <div className={`rounded-md px-3 py-2 text-[12px] ${
+              msg.kind === "error"
+                ? "bg-[var(--color-alert-tint)] text-[var(--color-alert)]"
+                : "bg-[var(--color-accent-tint)] text-[var(--color-accent)]"
+            }`}>{msg.text}</div>
+          )}
 
           <div>
-            <div className="text-[11px] font-semibold tracking-wider text-[var(--color-faint)]">PER-AI PROGRESS</div>
+            <div className="flex items-center justify-between">
+              <div className="text-[11px] font-semibold tracking-wider text-[var(--color-faint)]">PROGRESS BY AI</div>
+              {progress?.running && (
+                <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-accent)]">
+                  <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--color-accent)]" />
+                  Working…
+                </div>
+              )}
+            </div>
             <table data-testid="progress-table" className="mt-2 w-full text-[12px]">
               <thead>
                 <tr className="text-left text-[var(--color-faint)]">
-                  <th className="py-1">AI</th><th>Mode</th><th>Done</th><th>Failed</th><th className="w-[40%]">Progress</th>
+                  <th className="py-1">AI</th><th>How it's collected</th><th>Done</th><th>Failed</th><th className="w-[40%]">Progress</th>
                 </tr>
               </thead>
               <tbody>
@@ -218,8 +286,11 @@ function RunDetail({ run, progress, onChanged, onImport }: {
                   const pct = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0
                   return (
                     <tr key={ai} data-testid={`progress-${ai}`} className="border-t border-[var(--color-line)]">
-                      <td className="py-1.5 font-medium text-[var(--color-ink)]">{ai}</td>
-                      <td>{mode}</td>
+                      <td className="py-1.5 font-medium text-[var(--color-ink)]">
+                        {nameOf(ai)}
+                        <span className="ml-1.5 text-[10px] font-normal text-[var(--color-faint)]">{ai}</span>
+                      </td>
+                      <td>{MODE_LABEL[mode] ?? mode}</td>
                       <td className="tabular">{p.done}/{p.total}</td>
                       <td className="tabular">{p.failed}</td>
                       <td>
@@ -234,40 +305,58 @@ function RunDetail({ run, progress, onChanged, onImport }: {
             </table>
           </div>
 
-          {progress?.current && (
-            <div data-testid="current-item" className="rounded-md bg-[var(--color-warn-tint)] px-3 py-2 text-[12px] text-[var(--color-warn)]">
-              In progress: {progress.current.ai_id} · {progress.current.key} · {progress.current.mode}
-            </div>
-          )}
+          {progress?.current && (() => {
+            const parsed = parseKey(progress.current.key)
+            const ai = parsed ? nameOf(parsed.ai) : progress.current.ai_id
+            const q = parsed ? parsed.qid : ""
+            const qtext = q ? questionText(q) : ""
+            return (
+              <div data-testid="current-item" className="rounded-md bg-[var(--color-warn-tint)] px-3 py-2 text-[12px] text-[var(--color-warn)]">
+                <div className="font-medium">
+                  Now collecting: {ai} · {q} · attempt {parsed?.attempt ?? ""}
+                </div>
+                {qtext && <div className="mt-0.5 text-[11px] opacity-80">「{qtext}」</div>}
+                <div className="mt-0.5 font-mono text-[10px] opacity-50">{progress.current.key}</div>
+              </div>
+            )
+          })()}
         </div>
       </Card>
 
       {assistedAis.length > 0 && (
         <Card data-testid="assisted-panel">
-          <CardHeader title="Assisted capture" />
+          <CardHeader title="Collect by hand (for AIs that must be driven manually)" />
           <div className="space-y-3 p-4 text-[12px] text-[var(--color-ink-2)]">
-            <p className="text-[var(--color-faint)]">
-              For AIs in <b>assisted</b> mode: Open opens the AI's home page in the tool's browser.
-              Paste the next question there, then click Capture to save the visible answer.
-            </p>
+            <ol className="list-decimal space-y-1 pl-5 text-[var(--color-ink-2)]">
+              <li>Pick the AI below and click <b>Open window</b>. A dedicated browser window opens at that AI's home page.</li>
+              <li>In <em>that</em> window (not your regular browser), paste the next question and wait for the full answer.</li>
+              <li>Come back here and click <b>Save answer</b>. The app reads what's in the window and files it against the next pending question for that AI.</li>
+            </ol>
+            <div className="rounded-md bg-[var(--color-page)] px-3 py-2 text-[11px] text-[var(--color-faint)]">
+              If the window is blank or on a different page when you click Save, the answer saves as <code>parse_failed</code>.
+            </div>
             <div className="flex flex-wrap items-center gap-2">
+              <label className="text-[11px] text-[var(--color-faint)]">Which AI</label>
               <select
                 data-testid="assisted-ai"
                 value={assistedAi}
                 onChange={(e) => setAssistedAi(e.target.value)}
                 className="rounded-md border border-[var(--color-line)] px-2 py-1 text-[12px]"
               >
-                {assistedAis.map((a) => <option key={a} value={a}>{a}</option>)}
+                {assistedAis.map((a) => <option key={a} value={a}>{nameOf(a)}</option>)}
               </select>
               <button type="button" data-testid="assisted-open" disabled={busy != null || !assistedAi}
-                onClick={() => post(`/api/runs/${run.id}/assisted/open?ai_id=${encodeURIComponent(assistedAi)}`)}
+                onClick={() => post(`/api/runs/${run.id}/assisted/open?ai_id=${encodeURIComponent(assistedAi)}`,
+                  `Opened ${nameOf(assistedAi)} in a dedicated window. Paste the next question there.`)}
                 className="rounded-md border border-[var(--color-line)] px-3 py-1 text-[12px] hover:bg-[var(--color-page)]">
-                Open
+                Open {nameOf(assistedAi)} window
               </button>
               <button type="button" data-testid="assisted-capture" disabled={busy != null || !assistedAi}
-                onClick={() => post(`/api/runs/${run.id}/assisted/capture`, { ai_id: assistedAi })}
+                onClick={() => post(`/api/runs/${run.id}/assisted/capture`,
+                  `Saved what was in the ${nameOf(assistedAi)} window. Advancing to the next question.`,
+                  { ai_id: assistedAi })}
                 className="rounded-md bg-[var(--color-accent)] px-3 py-1 text-[12px] font-medium text-white hover:bg-[var(--color-accent-hover)]">
-                Capture now
+                Save answer from that window
               </button>
             </div>
           </div>

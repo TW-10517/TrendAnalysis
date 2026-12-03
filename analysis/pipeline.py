@@ -48,7 +48,8 @@ def analyse_run(session: Session, run_id: int, llm=None, progress: Callable[[int
             galleria_score=lab.galleria_score, own_group_score=lab.own_group_score, galleria_rank=lab.galleria_rank,
             reasons=lab.reasons, specs=lab.specs, own_domain_cited=lab.own_domain_cited, sentiment=lab.sentiment,
             misinformation=lab.misinformation, needs_review=lab.needs_review,
-            raw={"llm_used": lab.llm_used, "unknown_brands": lab.unknown_brands}))
+            raw={"llm_used": lab.llm_used, "unknown_brands": lab.unknown_brands,
+                 "judge": "llm" if lab.llm_used else "rules"}))
         for m in lab.mentions:
             session.add(BrandMention(response_id=resp.id, analysis_run_id=ar.id, brand=m.brand, rank=m.rank,
                                      recommended=m.recommended, score=m.score, products=m.products,

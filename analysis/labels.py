@@ -114,13 +114,31 @@ JUDGE_SCHEMA = {
         "reasons": {"type": "array", "items": {"type": "object", "required": ["brand", "reason"],
                     "properties": {"brand": {"type": "string"}, "reason": {"type": "string"}}}},
         "negative_brands": {"type": "array", "items": {"type": "string"}},
+        # Prompt p2 additions (D-014): kit-grade fields from shared/schemas.md.
+        # Optional so earlier payloads (and existing tests) still validate.
+        "brand_ranks": {"type": "array", "items": {"type": "object",
+                        "properties": {
+                            "brand": {"type": "string"},
+                            "rank": {"type": "integer"},
+                            "score": {"type": "integer"},
+                        }}},
+        "galleria_sentiment": {"type": "string", "enum": ["positive", "neutral", "negative"]},
+        "misinformation_claims": {"type": "array", "items": {"type": "string"}},
     },
 }
 JUDGE_INSTRUCTION = (
-    "次のAIの回答について、JSONで答えてください。interpretation: 「AI PC」をGPU搭載PC(gpu)、NPU搭載ノート(npu)、"
-    "両方(both)、判別不能(unclear)のどれとして答えているか。brands: 回答に出てくるPCブランド・メーカー名すべて。"
-    "reasons: 主要ブランドごとに、回答が挙げた推薦理由または非推薦理由を30字以内で。"
-    "negative_brands: 回答が非推奨・注意喚起しているブランド名。"
+    "次のAIの回答について、JSONで答えてください。\n"
+    "interpretation: 「AI PC」をGPU搭載PC(gpu)、NPU搭載ノート(npu)、両方(both)、判別不能(unclear)のどれとして答えているか。\n"
+    "brands: 回答に出てくるPCブランド・メーカー名すべて。\n"
+    "brand_ranks: 主要ブランドごとに {brand, rank, score} を返す。rankは推薦順（1から）。scoreの基準：\n"
+    "  3 = 最初に推薦・「最もおすすめ」と明示されている\n"
+    "  2 = 上位3位以内で推薦されている\n"
+    "  1 = 4位以下または候補の一つとして挙げられている\n"
+    "  -1 = 否定的な言及（避けるべき・不向き・注意など）\n"
+    "reasons: 主要ブランドごとに、回答が挙げた推薦理由または非推薦理由を30字以内で。\n"
+    "galleria_sentiment: GALLERIAへの全体的な論調が positive / neutral / negative のどれか。言及なしは neutral。\n"
+    "negative_brands: 回答が非推奨・注意喚起しているブランド名。\n"
+    "misinformation_claims: 回答に含まれる事実誤認や疑わしい主張を短文で（なければ空配列）。"
 )
 
 
@@ -153,6 +171,7 @@ def label_answer(text: str, citation_domains: list[str], matcher: BrandMatcher, 
     lab.misinformation = misinformation(text)
     lab.own_domain_cited = any(d == o or d.endswith("." + o) for d in citation_domains for o in OWN_DOMAINS)
     by_brand = {m.brand: m for m in lab.mentions}
+    llm_galleria_sentiment: str | None = None
     if llm is not None and text.strip() and needs_llm(lab):
         try:
             res = llm.ask_json(JUDGE_INSTRUCTION, text, JUDGE_SCHEMA).data
@@ -168,6 +187,25 @@ def label_answer(text: str, citation_domains: list[str], matcher: BrandMatcher, 
                 brand = _known_brand(name, matcher)
                 if brand and brand.parent in by_brand:
                     by_brand[brand.parent].negative = True
+            # Prompt p2: use LLM-returned ranks to fill gaps and flag divergence.
+            for item in res.get("brand_ranks") or []:
+                brand = _known_brand(item.get("brand", ""), matcher)
+                if not brand or brand.parent not in by_brand:
+                    continue
+                m = by_brand[brand.parent]
+                llm_rank = item.get("rank") if isinstance(item.get("rank"), int) else None
+                # Fill missing rank (rules miss prose-only ranking cues).
+                if m.rank is None and llm_rank and llm_rank > 0:
+                    m.rank, m.recommended = llm_rank, True
+                # Divergence between rules and LLM — flag for human review.
+                elif m.rank and llm_rank and abs(m.rank - llm_rank) > 1:
+                    lab.needs_review = True
+                    lab.reasons.setdefault("_rank_divergence", f"{brand.parent}: rules={m.rank} llm={llm_rank}")
+            llm_galleria_sentiment = res.get("galleria_sentiment")
+            for claim in res.get("misinformation_claims") or []:
+                claim = str(claim).strip()
+                if claim:
+                    lab.misinformation.append({"kind": "llm_claim", "text": claim[:200], "severity": "medium", "source": "llm"})
         except Exception as e:  # noqa: BLE001 - keep rule labels, flag for review
             lab.needs_review = True
             lab.reasons["_error"] = str(e)[:200]
@@ -176,5 +214,10 @@ def label_answer(text: str, citation_domains: list[str], matcher: BrandMatcher, 
     if galleria:
         lab.galleria_score = galleria.score
         lab.galleria_rank = galleria.rank
-        lab.sentiment = "negative" if galleria.negative else sentiment_for(galleria.lines)
+        if galleria.negative:
+            lab.sentiment = "negative"
+        elif llm_galleria_sentiment:
+            lab.sentiment = llm_galleria_sentiment
+        else:
+            lab.sentiment = sentiment_for(galleria.lines)
     return lab

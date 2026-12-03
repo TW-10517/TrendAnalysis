@@ -169,13 +169,34 @@ def assisted_capture(run_id: int, body: AssistedCapture,
 
 
 @router.post("/runs/{run_id}/finish")
-def finish_run(run_id: int, controller: Any = Depends(get_controller)) -> dict:
+def finish_run(run_id: int, force: bool = False,
+               controller: Any = Depends(get_controller),
+               session: Session = Depends(db)) -> dict:
+    """Finish a run. Blocks with 409 when the validator finds problems, unless force=true."""
+    from backend.validator import validate_run
+
+    problems = [p.asdict() for p in validate_run(session, run_id)]
+    if problems and not force:
+        raise HTTPException(status_code=409, detail={
+            "message": "validation failed; pass force=true to finish anyway",
+            "problems": problems,
+        })
     try:
-        return controller.finish(run_id)
+        result = controller.finish(run_id)
     except RuntimeError as e:
         raise HTTPException(status_code=409, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    return {**result, "problems": problems}
+
+
+@router.post("/runs/{run_id}/validate")
+def validate(run_id: int, session: Session = Depends(db)) -> dict:
+    """Run the pre-finish validator without side effects."""
+    from backend.validator import validate_run
+
+    problems = [p.asdict() for p in validate_run(session, run_id)]
+    return {"ok": not problems, "problems": problems}
 
 
 @router.post("/runs/{run_id}/import-agent")

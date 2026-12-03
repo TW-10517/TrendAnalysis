@@ -13,6 +13,7 @@ from backend.models import (
     AnalysisRun,
     BrandMention,
     Citation,
+    Override,
     Question,
     QuestionVersion,
     Response,
@@ -109,22 +110,37 @@ def get_response(response_id: int, session: Session = Depends(db)) -> dict | Non
             }
             for c in citations
         ],
-        "label": {
-            "interpretation": label.interpretation,
-            "galleria_score": label.galleria_score,
-            "own_group_score": label.own_group_score,
-            "galleria_rank": label.galleria_rank,
-            "reasons": label.reasons,
-            "specs": label.specs,
-            "own_domain_cited": label.own_domain_cited,
-            "sentiment": label.sentiment,
-            "needs_review": label.needs_review,
-        } if label else None,
+        "label": _label_dict(session, response_id, label) if label else None,
         "brands": [
             {"brand": m.brand, "rank": m.rank, "recommended": m.recommended,
              "score": m.score, "products": m.products}
             for m in mentions
         ],
+    }
+
+
+def _label_dict(session: Session, response_id: int, label: ResponseLabel) -> dict:
+    """Serialise a label and derive the kit's 判定者 provenance from raw + overrides."""
+    base = (label.raw or {}).get("judge") or ("llm" if (label.raw or {}).get("llm_used") else "rules")
+    corrected = session.scalar(
+        select(func.count()).select_from(Override).where(
+            Override.target == "response_label",
+            Override.natural_key == f"response:{response_id}",
+        )
+    ) or 0
+    judge = f"{base}→人" if corrected else base
+    return {
+        "interpretation": label.interpretation,
+        "galleria_score": label.galleria_score,
+        "own_group_score": label.own_group_score,
+        "galleria_rank": label.galleria_rank,
+        "reasons": label.reasons,
+        "specs": label.specs,
+        "own_domain_cited": label.own_domain_cited,
+        "sentiment": label.sentiment,
+        "needs_review": label.needs_review,
+        "misinformation": label.misinformation,
+        "judge": judge,
     }
 
 

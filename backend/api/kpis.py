@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from analysis import kpis as kpi_engine
+from analysis.stability import stability_rows
 
 from .deps import db
 from .filters import Filters, common_filters
@@ -66,6 +67,31 @@ def compare(
         "compare": {"months": [f.compare_month], "kpis": kpi_engine.kpis(other_rows), "n": len(other_rows)},
         "diff": kpi_engine.compare(kpi_engine.kpis(base_rows), kpi_engine.kpis(other_rows)),
     }
+
+
+@router.get("/kpis/stability")
+def stability(
+    f: Filters = Depends(common_filters),
+    session: Session = Depends(db),
+) -> dict:
+    """揺れ確認: how often the same (ai, question) returns the same label across attempts."""
+    run_ids = f.run_ids(session)
+    rows: list[dict] = []
+    for rid in run_ids:
+        rows.extend(r.asdict() for r in stability_rows(session, rid))
+    if f.ai_ids:
+        rows = [r for r in rows if r["ai_id"] in f.ai_ids]
+    if f.question_ids:
+        rows = [r for r in rows if r["question_id"] in f.question_ids]
+    total = len(rows)
+    disagreed = sum(1 for r in rows if not r["agree"])
+    summary = {
+        "total_groups": total,
+        "disagree_groups": disagreed,
+        "agree_rate": {"k": total - disagreed, "n": total,
+                       "value": None if total == 0 else round((total - disagreed) / total, 4)},
+    }
+    return {"rows": rows, "summary": summary}
 
 
 @router.get("/kpis/breakdown")
