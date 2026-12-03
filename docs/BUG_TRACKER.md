@@ -2,7 +2,18 @@
 
 | ID | Severity | Title | Status | Found | Fixed | Verified |
 | --- | --- | --- | --- | --- | --- | --- |
+| BUG-016 | high | Site survey (T-013) did not follow the spec: contribution judged from page ranks only, generic next actions, own-page SEO marked "no action", streak counted any month, driving list ignored GALLERIA listing | Fixed | 2026-12-03 (merge check) | 2026-12-03 | 2026-12-03 |
 | BUG-015 | high | "モデル" (the Japanese word "model") was counted as Dell | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
+| BUG-005 | high | Duplicate captures (double click, capture during automatic run) made a run impossible to finish | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-006 | high | A half-written last line after a crash broke resume, progress and import | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-007 | medium | Answer text or a reCAPTCHA script could set rate_limited / blocked_captcha | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-008 | medium | Citations from a crashed capture were imported twice | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-009 | medium | A malformed port in a cited URL crashed the import | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-010 | medium | Path check let "/x" and "C:x" through on Windows | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-011 | medium | Invalid run settings left a half-created run; legal-allowed modes not enforced; finished runs could start collecting | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-012 | low | November citations always attached to attempt 1 | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-013 | low | Browser start failure made each item wait 300 s; timeouts recorded as parse_failed | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
+| BUG-014 | low | AI Mode fell back to the page's main element and could save a normal results page | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
 | BUG-004 | medium | "VRAM 16GB" also read as 16 GB of RAM | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-003 | medium | scripts\start.cmd shows an error on the PC | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-002 | medium | Model check fails with 404: configured "qwen2.5" is read by Ollama as "qwen2.5:latest" | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
@@ -56,3 +67,13 @@
 - **Root cause:** the RAM pattern matched the "RAM" inside "VRAM"
 - **Fix:** `(?<!V)RAM` in analysis/labels.py
 - **Verification:** test_specs_full_width_and_units passes
+
+### BUG-005 to BUG-014 · Findings of the P1-P2 code review (2026-12-02)
+Independent review of `feature/p1-p2-foundation-collection` against `main`; each finding was reproduced by the reviewer. Verdict before fixes: FAIL for merge. All ten fixed in commit "fix: address P1-P2 code review findings 1-10"; each has a regression test named `test_review<N>_...` in tests/test_p1_foundation.py or tests/test_p2_collection.py (15 tests). Re-applied on top of P4 on 2026-12-03 (branch integrate/review-fixes): full suite 151 passed.
+
+### BUG-016 · Site survey (T-013) did not follow the spec
+- **Severity:** high (wrong next-action list and priorities for the marketing teams)
+- **Found:** 2026-12-03, comparing the PC session's T-013 with the cloud session's version and the survey spec
+- **Actual:** contribution came from the competitor's rank on the page, not from matching the citing answers' competitors; next actions were generic English text; own official pages got "No action" instead of 自社SEO強化; the streak counted any month the URL was cited; "driving" sites included pages where GALLERIA is listed; own_products_linked checked the page's own domain
+- **Fix:** spec contribution (answers vs page, cited sentence, competitor's own site), the spec's action table and priority conditions (1 = highest), streak of consecutive strong/medium months, driving list = GALLERIA not listed + strong/medium (also in GET /api/sites/driving), own-product links read from the page's links
+- **Verification:** tests updated and added in tests/test_p3_sites.py (21 pass), full suite 154 pass

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-03
+- Merged the two working copies: the 10 P1-P2 code review fixes (BUG-005 to BUG-014, made in the cloud session) applied onto the P4 branch built on the PC. Duplicate T-013 from the cloud session dropped in favour of the PC version.
+- .gitattributes: LF in the repository, CRLF for .cmd scripts.
+- T-013 corrected to the survey spec (BUG-016): contribution from citing answers, spec action table and priorities, streak of strong/medium months, driving list requires GALLERIA not listed.
+
 ## 2026-12-02 (build session 2)
 - T-017 monthly PDF / PPTX report: new `backend/reporting.py` assembles the 12-item bundle (cover, exec summary, headline KPIs, month-over-month, by AI, brand share, use-case heatmap, top URLs, citation types, site actions, risks, methodology). `backend/api/reports.py` exposes `GET /api/reports/{id}` for the JSON bundle, `POST /api/reports/{id}/summary/draft` for a numbers-only draft, `PUT /api/reports/{id}/summary` to save an edited summary, and `GET /api/reports/{id}/{pdf|pptx}` for the rendered files. PDF via reportlab, PPTX via python-pptx. Summary is stored in the Setting table (`report:{run_id}:summary`) so it survives between requests but is not append-only.
 - 9 new tests in `tests/test_p4_reports.py`. Full suite: 136 passed (was 127).

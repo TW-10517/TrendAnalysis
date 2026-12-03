@@ -37,11 +37,13 @@ def driving_sites(
     f: Filters = Depends(common_filters),
     session: Session = Depends(db),
 ) -> list[dict]:
-    """Sites likely driving competitor recommendations: strong or medium contribution."""
+    """Spec list: sites likely driving competitor recommendations — GALLERIA not listed and
+    contribution strong or medium; most important first."""
     stmt = (
         select(SiteObservation)
-        .where(SiteObservation.contribution.in_(("strong", "medium")))
-        .order_by(SiteObservation.citation_count.desc())
+        .where(SiteObservation.contribution.in_(("strong", "medium")), SiteObservation.galleria_listed.is_(False))
+        .order_by(SiteObservation.priority.asc(), SiteObservation.consecutive_months.desc(),
+                  SiteObservation.citation_count.desc())
     )
     stmt = apply_to_site_observations(stmt, f, session)
     return [_to_dict(session, r) for r in session.scalars(stmt).all()]

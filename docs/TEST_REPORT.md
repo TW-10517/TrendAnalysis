@@ -4,6 +4,8 @@ Record only tests that were actually run.
 
 | Date | Scope | Command | Passed | Failed | Skipped | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-03 | T-013 spec corrections (BUG-016) | `python -m pytest -q` | 154 | 0 | 0 | Site-survey tests updated to the spec (+3 new); Code Simplifier pass |
+| 2026-12-03 | Merge: P1-P2 review fixes (BUG-005 to BUG-014) applied onto P4 | `python -m pytest -q` | 151 | 0 | 0 | 136 tests of the P4 branch + 15 review regression tests, run in the cloud workspace |
 | 2026-12-02 | P1 backend (T-001–T-003) | `python -m pytest -q` | 18 | 0 | 0 | Run in the development workspace (Linux, Python 3.13), not yet on the Windows PC |
 | 2026-12-02 | P1 frontend (T-001) | `npx vitest run`; `npm run build`; `npx oxlint` | 1 | 0 | 0 | Build and lint clean |
 | 2026-12-02 | T-008 brands | `python -m pytest -q` | 51 (cumulative) | 0 | 0 | Japanese snippet cases for brand matching and ranking |

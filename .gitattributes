@@ -1,0 +1,7 @@
+# LF in the repository; Windows batch files need CRLF on checkout.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.sqlite3 binary
+*.bundle binary

@@ -11,24 +11,26 @@ calls the web with a timeout is passed in.
 from __future__ import annotations
 
 import re
+import urllib.request
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from typing import Callable, Iterable
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.models import (
-    AnalysisRun,
     Brand,
+    BrandMention,
     Citation,
     Domain,
     Response,
+    Run,
     Site,
     SiteObservation,
 )
 
-from .brands import BrandDef, BrandMatcher, ITEM, norm
+from .brands import ITEM, BrandDef, BrandMatcher, products_in
+from .kpis import latest_analysis
 from .urls import canonicalize, domain_of, registrable_matches
 
 # Pages to fully re-survey per run beyond first-seen URLs (REQ-F7).
@@ -67,6 +69,11 @@ OPERATOR_PATTERNS = (
     re.compile(r"©\s*(?:20\d{2}[-–\s]*(?:20\d{2})?\s*)?([^\n<]{2,80})"),
 )
 
+_OWN_LINK = re.compile(r"href=[\"\']https?://(?:[\w-]+\.)*(?:dospara\.co\.jp|galleria\.net)", re.I)
+
+# Contribution levels that count as a likely cause (driving list, streaks, top priority).
+QUALIFYING_LEVELS = ("strong", "medium")
+
 
 @dataclass
 class SurveyResult:
@@ -103,13 +110,11 @@ def html_to_lines(html: str) -> list[str]:
 
 
 def detect_affiliate_networks(html: str) -> list[str]:
-    found = []
-    for network, patterns in AFFILIATE_PATTERNS.items():
-        for p in patterns:
-            if re.search(p, html, re.I):
-                found.append(network)
-                break
-    return found
+    return [
+        network
+        for network, patterns in AFFILIATE_PATTERNS.items()
+        if any(re.search(p, html, re.I) for p in patterns)
+    ]
 
 
 def has_pr_label(html: str) -> bool:
@@ -150,7 +155,6 @@ def listings(lines: list[str], matcher: BrandMatcher) -> tuple[dict[str, int | N
     rank_by_brand: dict[str, int | None] = {}
     products_by_brand: dict[str, list[str]] = {}
     rank = 0
-    from .brands import products_in  # local import avoids cycle at module load
     for raw in lines:
         is_item = bool(ITEM.match(raw))
         found = matcher.brands_in(raw, in_ranked_item=is_item)
@@ -165,9 +169,9 @@ def listings(lines: list[str], matcher: BrandMatcher) -> tuple[dict[str, int | N
             elif is_item and rank_by_brand[key] is None:
                 rank_by_brand[key] = rank
             for prod in products_in(raw, brand):
-                products_by_brand.setdefault(key, [])
-                if prod not in products_by_brand[key]:
-                    products_by_brand[key].append(prod)
+                seen = products_by_brand.setdefault(key, [])
+                if prod not in seen:
+                    seen.append(prod)
     return rank_by_brand, products_by_brand
 
 
@@ -196,84 +200,99 @@ def categorise(
         return "own_official", "Page only names own-group brands"
     if named_comp and not named_own:
         return "competitor_official", "Page only names a competitor brand"
-    # Fallbacks for uncategorised pages.
     return "needs_checking", "No rule matched; needs human review"
 
 
-def contribution_from(ranks: dict[str, int | None], competitor_brands: set[str]) -> str:
-    """How much the page may be driving competitor recommendations.
+def contribution(
+    answer_competitors: list[set[str]],
+    page_competitors: set[str],
+    anchors_naming: set[str] = frozenset(),
+    citation_types: set[str] = frozenset(),
+) -> tuple[str, list[str]]:
+    """How much the page may be driving competitor recommendations (survey spec).
 
-    strong: competitor is ranked #1 or #2
-    medium: competitor is ranked #3-#5
-    weak:   competitor named but not ranked, or ranked below #5
-    none:   no competitor named
-    Treated as a possible cause, never a proven one (survey spec).
+    Compares the competitors named in the answers that cite this URL with the competitors
+    listed on the page:
+    strong: a cited sentence names a competitor listed on the page, or most of an answer's
+            competitors are on the page, or the page is a competitor's own site
+    medium: at least one answer competitor is on the page
+    weak:   the page lists competitors, but none of the answers' competitors
+    none:   no competitors in the answers (or nothing to compare)
+    Treated as a possible cause, never a proven one (BR-4). Returns (level, matched brands).
     """
-    best = None
-    for brand, rank in ranks.items():
-        if brand not in competitor_brands:
-            continue
-        if rank is None:
-            best = best or ("unranked", None)
-        elif best is None or (isinstance(best[1], int) and rank < best[1]):
-            best = ("ranked", rank)
-    if best is None:
-        return "none"
-    kind, rank = best
-    if kind == "unranked":
-        return "weak"
-    if rank is not None and rank <= 2:
-        return "strong"
-    if rank is not None and rank <= 5:
-        return "medium"
-    return "weak"
+    if "competitor" in citation_types:
+        return "strong", sorted(page_competitors)
+    if not any(answer_competitors):
+        return "none", []
+    matched: set[str] = set()
+    strong = bool(anchors_naming & page_competitors)
+    for comps in answer_competitors:
+        hit = comps & page_competitors
+        matched |= hit
+        if comps and len(hit) * 2 > len(comps):
+            strong = True
+    if strong:
+        return "strong", sorted(matched | (anchors_naming & page_competitors))
+    if matched:
+        return "medium", sorted(matched)
+    if page_competitors:
+        return "weak", []
+    return "none", []
 
 
-def next_action_for(category: str, contribution: str, galleria_listed: bool | None) -> tuple[str, int]:
-    """Next action per survey spec table 11. Priority: 1 highest, 3 lowest."""
-    if category == "needs_checking":
-        return ("Review page and assign a category", 2)
+# Survey spec, table "区分ごとのNext Action". Priority: 1 highest, 3 lowest.
+NEXT_ACTION = {
+    "major_media": "記事施策（記事広告、レビュー機の貸し出し、プレスリリース、取材依頼）",
+    "affiliate": "アフィリエイトプログラム強化（掲載依頼、報酬・特単の見直し、記事への機種情報の提供）",
+    "own_official": "自社SEO強化（用途別の推奨機種・VRAM別の目安を明記、構造化データ、更新）",
+    "competitor_official": "競合の訴求内容の分析（参考情報として記録）",
+    "other": "原則対応なし（誤情報がある場合は修正依頼の可否を確認）",
+    "needs_checking": "区分の確認（運営者・アフィリエイトリンクを確認）",
+}
+
+
+def next_action_for(
+    category: str,
+    contribution: str,
+    galleria_listed: bool | None,
+    n_ais: int = 1,
+    cited_not_named: bool = False,
+) -> tuple[str, int]:
+    """Next action and priority from the spec's table and its 'conditions that raise priority'."""
+    action = NEXT_ACTION.get(category, NEXT_ACTION["needs_checking"])
+    if category in ("major_media", "affiliate"):
+        if galleria_listed is False and contribution in QUALIFYING_LEVELS:
+            return action, 1  # spec: 最優先
+        if galleria_listed is False or (category == "major_media" and n_ais > 1):
+            return action, 2
+        return action, 3
     if category == "own_official":
-        return ("No action: page is on an own-group site", 3)
-    if contribution == "strong" and not galleria_listed:
-        return ("Request inclusion of GALLERIA; contact the operator", 1)
-    if contribution == "strong":
-        return ("Push GALLERIA higher in the ranking", 1)
-    if contribution == "medium" and not galleria_listed:
-        return ("Ask the operator to add GALLERIA", 2)
-    if contribution == "medium":
-        return ("Monitor; improve GALLERIA entry", 2)
-    if contribution == "weak":
-        return ("Monitor for next month", 3)
-    if galleria_listed is False and category in ("major_media", "affiliate"):
-        return ("Pitch the operator for a GALLERIA listing", 2)
-    return ("No action", 3)
+        return action, 2 if cited_not_named else 3
+    if category == "needs_checking":
+        return action, 2
+    return action, 3
 
 
-def consecutive_months_for(session: Session, url_canonical: str, this_run_month: str) -> int:
-    """How many months in a row this URL has been in the top-20 (or first-seen).
-
-    Looks at prior SiteObservation rows for this URL; counts back from the
-    month just before this run until a month is missing.
-    """
-    from backend.models import Run  # local import to avoid cycle
-    months = set(
-        session.scalars(
-            select(Run.month)
-            .join(SiteObservation, SiteObservation.run_id == Run.id)
-            .where(SiteObservation.url_canonical == url_canonical)
-        ).all()
-    )
-    months.add(this_run_month)
-    # Walk backwards one month at a time.
+def consecutive_months_for(session: Session, url_canonical: str, this_run_month: str, qualifies: bool) -> int:
+    """Consecutive months, ending this month, in which the site was 'strong' or 'medium'
+    (spec: sites that keep qualifying are more likely causes). 0 if it does not qualify now."""
+    if not qualifies:
+        return 0
+    rows = session.execute(
+        select(Run.month, SiteObservation.contribution)
+        .join(SiteObservation, SiteObservation.run_id == Run.id)
+        .where(SiteObservation.url_canonical == url_canonical)
+    ).all()
+    qualified = {m for m, c in rows if c in QUALIFYING_LEVELS}
     y, m = (int(p) for p in this_run_month.split("-"))
-    streak = 0
-    while f"{y:04d}-{m:02d}" in months:
-        streak += 1
+    streak = 1
+    while True:
         m -= 1
         if m == 0:
             m, y = 12, y - 1
-    return streak
+        if f"{y:04d}-{m:02d}" not in qualified:
+            return streak
+        streak += 1
 
 
 def select_urls(session: Session, run_id: int) -> list[tuple[str, int]]:
@@ -314,8 +333,6 @@ def _default_fetcher(url: str) -> tuple[int, str]:
 
     Returns (status_code, body). Any network error returns (0, "").
     """
-    import urllib.request
-
     req = urllib.request.Request(url, headers={"User-Agent": "ai-rec-monitor/0.1 (+site-survey)"})
     try:
         with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as r:
@@ -334,22 +351,33 @@ def survey_one(
     own_brands: set[str],
     competitor_brands: set[str],
     citation_count: int,
+    answer_competitors: list[set[str]] = (),
+    anchors_naming: set[str] = frozenset(),
+    citation_types: set[str] = frozenset(),
+    n_ais: int = 1,
+    cited_not_named: bool = False,
 ) -> SurveyResult:
-    """Build a SurveyResult from a fetched page. No DB access."""
+    """Build a SurveyResult from a fetched page and the answers that cite it. No DB access."""
     canonical = canonicalize(url)
     dom = domain_of(canonical)
     affiliate_networks = detect_affiliate_networks(html)
     lines = html_to_lines(html)
     ranks, products = listings(lines, matcher)
-    galleria_listed = "GALLERIA" in ranks
-    galleria_position = ranks.get("GALLERIA")
-    galleria_models = products.get("GALLERIA", [])
     competitors_listed = [b for b in ranks if b in competitor_brands]
     category, reason = categorise(
         dom, html, ranks, affiliate_networks, domain_table, own_brands, competitor_brands
     )
-    contribution = contribution_from(ranks, competitor_brands)
-    action, priority = next_action_for(category, contribution, galleria_listed if galleria_listed else None)
+    level, matched = contribution(
+        list(answer_competitors), set(competitors_listed), set(anchors_naming), set(citation_types)
+    )
+    # Unlisted on an uncategorised page is unknown (None), not a confirmed absence.
+    if "GALLERIA" in ranks:
+        listed: bool | None = True
+    elif category == "needs_checking":
+        listed = None
+    else:
+        listed = False
+    action, priority = next_action_for(category, level, listed, n_ais, cited_not_named)
     return SurveyResult(
         url_canonical=canonical,
         domain=dom,
@@ -357,15 +385,15 @@ def survey_one(
         site_category=category,
         category_reason=reason,
         affiliate_networks=affiliate_networks,
-        own_products_linked=any(dom.endswith(k) for k in ("dospara.co.jp", "galleria.net")),
-        galleria_listed=galleria_listed if galleria_listed else (None if category == "needs_checking" else False),
-        galleria_position=galleria_position,
-        galleria_models=galleria_models,
+        own_products_linked=bool(_OWN_LINK.search(html or "")),
+        galleria_listed=listed,
+        galleria_position=ranks.get("GALLERIA"),
+        galleria_models=products.get("GALLERIA", []),
         competitors_listed=competitors_listed,
-        matched_competitors=competitors_listed,
+        matched_competitors=matched,
         operator=extract_operator(html),
         last_updated=extract_last_updated(html),
-        contribution=contribution,
+        contribution=level,
         next_action=action,
         priority=priority,
         fetch_status="ok",
@@ -379,8 +407,6 @@ def survey(
     fetcher: Callable[[str], tuple[int, str]] | None = None,
 ) -> list[SurveyResult]:
     """Run the site survey for a run. Writes Site + SiteObservation rows."""
-    from backend.models import Run  # local import to avoid cycle at module load
-
     fetcher = fetcher or _default_fetcher
     run = session.get(Run, run_id)
     if run is None:
@@ -400,11 +426,17 @@ def survey(
     domain_table: dict[str, tuple[str, str]] = {
         d.domain: (d.citation_type, d.site_category) for d in session.scalars(select(Domain))
     }
+    if analysis_run_id is None:
+        ar = latest_analysis(session, run_id)
+        analysis_run_id = ar.id if ar else None
+    ctx = _citing_context(session, run_id, analysis_run_id, matcher, own_brands)
     results: list[SurveyResult] = []
     for url, count in select_urls(session, run_id):
+        c = ctx.get(url, {})
         status, html = fetcher(url)
         if status == 0 or not html:
-            action, priority = next_action_for("needs_checking", "none", None)
+            level = "strong" if "competitor" in c.get("types", set()) else "none"
+            action, priority = next_action_for("needs_checking", level, None)
             result = SurveyResult(
                 url_canonical=url,
                 domain=domain_of(url),
@@ -414,6 +446,7 @@ def survey(
                 next_action=action,
                 priority=priority,
                 fetch_status="failed" if status == 0 else f"http_{status}",
+                contribution=level,
             )
         else:
             result = survey_one(
@@ -422,26 +455,62 @@ def survey(
                 own_brands=own_brands,
                 competitor_brands=competitor_brands,
                 citation_count=count,
+                answer_competitors=c.get("answers", []),
+                anchors_naming=c.get("anchors", set()),
+                citation_types=c.get("types", set()),
+                n_ais=len(c.get("ais", ())) or 1,
+                cited_not_named=c.get("cited_not_named", False),
             )
-        result.consecutive_months = consecutive_months_for(session, result.url_canonical, run.month)
+        result.consecutive_months = consecutive_months_for(
+            session, result.url_canonical, run.month, result.contribution in QUALIFYING_LEVELS)
         _persist(session, run_id, analysis_run_id, result)
         results.append(result)
     session.flush()
     return results
 
 
+def _citing_context(session: Session, run_id: int, analysis_run_id: int | None, matcher: BrandMatcher,
+                    own_brands: set[str]) -> dict[str, dict]:
+    """Per cited URL: the competitors named in each citing answer, competitors named in the cited
+    sentence (anchor), citation types, the AIs citing it, and whether an own page was cited
+    without GALLERIA being named."""
+    brands: dict[int, set[str]] = {}
+    galleria: dict[int, bool] = {}
+    if analysis_run_id is not None:
+        for m in session.scalars(select(BrandMention).where(BrandMention.analysis_run_id == analysis_run_id)):
+            if m.brand == "GALLERIA":
+                galleria[m.response_id] = True
+            elif m.brand not in own_brands:
+                brands.setdefault(m.response_id, set()).add(m.brand)
+    out: dict[str, dict] = {}
+    rows = session.execute(
+        select(Citation, Response).join(Response, Response.id == Citation.response_id)
+        .where(Response.run_id == run_id, Response.status == "ok", Citation.url_canonical != "")
+    ).all()
+    for cit, resp in rows:
+        c = out.setdefault(cit.url_canonical, {"answers": [], "anchors": set(), "types": set(), "ais": set(),
+                                                "cited_not_named": False})
+        c["answers"].append(brands.get(resp.id, set()))
+        c["anchors"] |= {b.parent for b in matcher.brands_in((cit.anchor or "") + " PC") if b.parent not in own_brands}
+        if cit.citation_type:
+            c["types"].add(cit.citation_type)
+        c["ais"].add(resp.ai_id)
+        if cit.citation_type == "own" and not galleria.get(resp.id):
+            c["cited_not_named"] = True
+    return out
+
+
 def _persist(session: Session, run_id: int, analysis_run_id: int | None, r: SurveyResult) -> None:
-    if session.get(Site, r.url_canonical) is None:
+    site = session.get(Site, r.url_canonical)
+    if site is None:
         session.add(Site(
             url_canonical=r.url_canonical,
             domain=r.domain,
             first_seen_run_id=run_id,
             operator=r.operator,
         ))
-    elif r.operator:
-        site = session.get(Site, r.url_canonical)
-        if not site.operator:
-            site.operator = r.operator
+    elif r.operator and not site.operator:
+        site.operator = r.operator
     session.add(SiteObservation(
         url_canonical=r.url_canonical,
         run_id=run_id,
@@ -466,5 +535,8 @@ def _persist(session: Session, run_id: int, analysis_run_id: int | None, r: Surv
 
 
 def driving_sites(results: Iterable[SurveyResult]) -> list[str]:
-    """URLs likely driving competitor recommendations: contribution strong or medium."""
-    return [r.url_canonical for r in results if r.contribution in ("strong", "medium")]
+    """Spec list 'sites likely driving competitor recommendations': GALLERIA not listed and
+    contribution strong or medium, most important first."""
+    hits = [r for r in results if r.galleria_listed is False and r.contribution in QUALIFYING_LEVELS]
+    hits.sort(key=lambda r: (r.priority, -r.consecutive_months, -r.citation_count))
+    return [r.url_canonical for r in hits]
