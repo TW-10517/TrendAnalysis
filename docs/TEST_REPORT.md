@@ -51,6 +51,7 @@ Record only tests that were actually run.
 | 2026-12-03 (s3) | T-024 citations/sites backend | `.venv\Scripts\python -m pytest tests/test_p5_citations_sites.py -q` | 6 | 0 | 0 | /citations/diff lists new + dropped with counts, diff empty when same month, diff handles unknown month (returns only the other side), /sites sorted by priority, /sites/driving returns strong+medium, site-review override round-trip |
 | 2026-12-03 (s3) | T-024 full backend suite | `.venv\Scripts\python -m pytest -q` | 191 | 0 | 0 | +6 from 185 |
 | 2026-12-03 (s3) | T-024 frontend | `npx vitest run` | 52 | 0 | 0 | +6 citations_sites cases: Citations top URLs + types + cited-not-named, Compare-month input + hint, Sites list sorted by priority, existing reviewed overrides mark rows, Mark-reviewed POST body, Only-unreviewed filter |
+| 2026-12-03 (s3) | T-025 compare frontend | `npx vitest run` | 58 | 0 | 0 | +6 compare cases: no fetch until both months set + are different, KPI diff table renders values + marks notable rows (Fisher p<0.05) only, method-change banner from differing collector_modes, missing-AI markers (A3 base-only + A4 compare-only), AI movers sorted by absolute change, new / dropped URLs |
 
 ## Outstanding failures
 

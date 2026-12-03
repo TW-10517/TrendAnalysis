@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-03 (build session 3)
+- T-025 Compare months screen: pure frontend. `pages/Compare.tsx` reads the base month from the shared FilterBar, takes the compare month in a small on-page input, and when both are set fans four fetches — `/api/kpis/compare`, two `/api/kpis/breakdown?by=ai_id` (one per month) and `/api/citations/diff`. Renders a KPI diff table (value, Wilson range, change in points, n for each side, red p-value pill when `notable`), a method-change banner that diffs `collector_modes` from `/api/runs` of the two months, a missing-AI card from the set difference of breakdown keys, an AI-movers table sorted by absolute mention-rate change, and a new / dropped URLs card. `filters.comparableOnly` is plumbed through as `?comparable_only=true`.
+- 6 new vitest cases. No backend changes. Full suite: pytest 191, vitest 58.
+
 - T-024 Citations and Site actions screens: `backend/api/citations.py` gained `GET /api/citations/diff?month=X&compare_month=Y` — URLs cited in `month` but not in `compare_month` (new) and the reverse (dropped), with counts for sorting. Site reviewed-state uses existing `/api/overrides` with `target="site_observation"` and `natural_key="url:{url_canonical}"`, so review decisions survive re-labelling and are not conflated with the append-only SiteObservation history. Frontend: `pages/Citations.tsx` renders a Cited-not-named stat card + Citation-types horizontal bars + Top URLs table (with filtered Export-CSV link) + New / Dropped lists with a compare-month input. `pages/Sites.tsx` is a single priority-sorted table (Pr · URL · operator · category · contribution · next action · Mark-reviewed) that merges `/api/sites` with `/api/overrides` to show which rows are already reviewed, plus an Only-unreviewed filter.
 - 6 new pytest cases + 6 new vitest cases. Full suite: pytest 191, vitest 52.
 

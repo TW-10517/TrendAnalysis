@@ -444,14 +444,15 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F6, REQ-F12
 - **Priority:** P1
 - **Depends on:** T-011, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-03 (s3) vitest 6 (does not fetch until both months set + are different, KPI diff table with Wilson ranges + notable flag from Fisher p<0.05 only, method-change banner from differing collector_modes, missing-AI markers from breakdown sets, AI movers sorted by absolute change, URL diff lists new + dropped). No backend changes needed — reuses /kpis/compare + /kpis/breakdown + /runs + /citations/diff. Full suite: vitest 58, pytest in progress.
 - **Expected outcome:** Month vs month and trend.
 - **Acceptance criteria:**
-  - [ ] Both values, change, n, ranges; notable flag only from the significance test
-  - [ ] Method-change banner and missing-AI markers
-  - [ ] Movers with answers side by side; new/dropped URLs; comparable-only filter
-- **Approach / notes:** to be written when the task starts
+  - [x] Both values, change, n, ranges; notable flag only from the significance test (reads `diff[name].p` and `notable` from `/api/kpis/compare`)
+  - [x] Method-change banner (diffs `collector_modes` of the two runs from `/api/runs`) and missing-AI markers (set difference of breakdown keys)
+  - [x] Movers with answers side by side (per-AI mention-rate change, abs-sorted); new/dropped URLs from `/api/citations/diff`
+  - [x] Comparable-only filter (plumbed through the shared FilterBar via `filters.comparableOnly` → `?comparable_only=true`)
+- **Approach / notes:** Pure frontend task — the backend already had `/kpis/compare` (T-014 / T-011), `/kpis/breakdown`, `/runs`, and the `/citations/diff` endpoint added for T-024. `pages/Compare.tsx` reads the base month from the shared FilterBar and lets the user type the compare month on-page (not in the bar, since the bar is single-month). It fires four fetches when both months are set — compare, two breakdowns, URL diff — and derives method-change and missing-AI markers on the client. Notable rows show their Fisher p-value in a red pill; change cells are coloured by sign. Movers are sorted by absolute mention-rate change so the biggest shifts are at the top.
 
 ### T-026 · Competitors screen
 - **Epic:** E5 Frontend

@@ -5,6 +5,7 @@ import { Overview } from "./pages/Overview"
 import { Ask } from "./pages/Ask"
 import { Questions } from "./pages/Questions"
 import { Citations } from "./pages/Citations"
+import { Compare } from "./pages/Compare"
 import { Responses } from "./pages/Responses"
 import { RunSurvey } from "./pages/RunSurvey"
 import { Settings } from "./pages/Settings"
@@ -20,7 +21,7 @@ export default function App() {
         <Route path="responses" element={<Responses />} />
         <Route path="citations" element={<Citations />} />
         <Route path="sites" element={<Sites />} />
-        <Route path="compare" element={<Placeholder name="Compare months" task="T-025" />} />
+        <Route path="compare" element={<Compare />} />
         <Route path="competitors" element={<Placeholder name="Competitors" task="T-026" />} />
         <Route path="ask" element={<Ask />} />
         <Route path="run" element={<RunSurvey />} />
