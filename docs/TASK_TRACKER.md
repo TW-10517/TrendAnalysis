@@ -9,9 +9,9 @@ A task is DONE only when its acceptance criteria are verified.
 | --- | --- |
 | BACKLOG | 15 |
 | READY | 1 |
-| IN PROGRESS | 1 |
+| IN PROGRESS | 0 |
 | CODE COMPLETE | 3 |
-| TESTING | 9 |
+| TESTING | 10 |
 | VERIFIED | 2 |
 | DONE | 0 |
 | BLOCKED | 1 |
@@ -36,7 +36,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | TESTING |
 | T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | TESTING |
 | T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | TESTING |
-| T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | IN PROGRESS |
+| T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | TESTING |
 | T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | BACKLOG |
 | T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | BACKLOG |
 | T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
@@ -307,14 +307,14 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F14
 - **Priority:** P2
 - **Depends on:** T-015
-- **Status:** IN PROGRESS
-- **Test status:** 2026-12-03: headline KPIs, Japanese PDF, frozen published report, compare direction fixed and tested
+- **Status:** TESTING
+- **Test status:** cloud: pytest 188 passed incl. tests/test_bug029_030.py
 - **Expected outcome:** Monthly report with the 12 checklist items, from the published snapshot.
 - **Acceptance criteria:**
   - [x] All 12 report items present
   - [x] PDF and PPTX (python-pptx) generated on the server (reportlab for PDF, python-pptx for PPTX)
   - [x] Executive summary drafted by the local LLM from numbers only and editable before publishing (`draft_summary_from_numbers` reads only KPI fields so the answer text never leaks into the summary; LLM augmentation can replace the formatter here when `analysis/llm` is wired in)
-- **Approach / notes:** Open: BUG-029 report contents vs spec (AI x question heatmap, quoted risks, reasons, next actions with data, run log, spec-match KPI).
+- **Approach / notes:** BUG-029 fixed: report follows the spec's 12 items; VERIFIED after a run on the PC with a real month
 
 ### T-018 · Frontend shell from the mockup
 - **Epic:** E5 Frontend

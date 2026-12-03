@@ -14,8 +14,8 @@
 | BUG-026 | medium | Markup characters in the summary crashed the PDF | Fixed | 2026-12-03 (P3-4 review) | 2026-12-03 | 2026-12-03 |
 | BUG-027 | medium | Month-over-month change computed as previous - current; reports never compared months | Fixed | 2026-12-03 (P3-4 review) | 2026-12-03 | 2026-12-03 |
 | BUG-028 | medium | Pages naming only GALLERIA or only a competitor were filed as official sites | Fixed | 2026-12-03 (P3-4 review) | 2026-12-03 | 2026-12-03 |
-| BUG-029 | medium | Monthly report contents incomplete vs spec: heatmap not AI x question, risks without quotes, no reasons, no next actions with data, no run log, spec-match KPI missing | Open (T-017) | 2026-12-03 (P3-4 review) |  |  |
-| BUG-030 | low | /api/sites total = page length; re-surveying a run adds duplicate observations; responses export lacks some spec columns | Open | 2026-12-03 (P3-4 review) |  |  |
+| BUG-029 | medium | Monthly report contents incomplete vs spec: heatmap not AI x question, risks without quotes, no reasons, no next actions with data, no run log, spec-match KPI missing | Fixed | 2026-12-03 (P3-4 review) | 2026-12-03 | 2026-12-03 |
+| BUG-030 | low | /api/sites total = page length; re-surveying a run adds duplicate observations; responses export lacks some spec columns | Fixed | 2026-12-03 (P3-4 review) | 2026-12-03 | 2026-12-03 |
 | BUG-016 | high | Site survey (T-013) did not follow the spec: contribution judged from page ranks only, generic next actions, own-page SEO marked "no action", streak counted any month, driving list ignored GALLERIA listing | Fixed | 2026-12-03 (merge check) | 2026-12-03 | 2026-12-03 |
 | BUG-015 | high | "モデル" (the Japanese word "model") was counted as Dell | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-005 | high | Duplicate captures (double click, capture during automatic run) made a run impossible to finish | Fixed | 2026-12-02 (code review) | 2026-12-02 | 2026-12-02 |
@@ -94,3 +94,8 @@ Independent review of `feature/p1-p2-foundation-collection` against `main`; each
 
 ### BUG-017 to BUG-030 · Findings of the Phases 3-4 code review (2026-12-03)
 Independent review of P3-P4 (analysis/, backend/api/, backend/reporting.py); verdict before fixes: FAIL for merge. Each fixed finding has a regression test in tests/test_review_p34.py (24 tests). Full suite after the fixes: 179 passed. BUG-029 (report contents) is scheduled with T-017; BUG-030 is low priority.
+
+### BUG-029 / BUG-030 · Fix (2026-12-03)
+- BUG-029: the report now follows the spec: cover + 12 items (summary, KPIs with by-AI / by-group / vs previous month or baseline and spec match, big-word interpretation, AI × question heatmap with GALLERIA and own-group scores, share of voice, reasons, citation analysis with top 20 URLs / categories / third-party pages without GALLERIA / cited-not-named per AI / new and dropped URLs, driving sites and top 10 next actions, risk alerts quoting the AI, question and text, up to 3 recommended actions with evidence, run log, design proposals). PDF and PPTX render each item as text plus a real table. Spec match shows a note while the products table is empty.
+- BUG-030: /api/sites total is the full count; a URL re-surveyed in one run shows only its latest observation; the responses export adds brands_all, products, reasons, specs, cited_urls, misinformation.
+- Regression tests: tests/test_bug029_030.py (9). Full suite 188 passed.

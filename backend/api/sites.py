@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.models import Site, SiteObservation
+from backend.reporting import latest_per_url
 
 from .deps import db
 from .filters import Filters, apply_to_site_observations, common_filters
@@ -25,10 +26,10 @@ def list_site_observations(
         .order_by(SiteObservation.priority.asc(), SiteObservation.citation_count.desc())
     )
     stmt = apply_to_site_observations(stmt, f, session)
-    rows = session.scalars(stmt.limit(limit).offset(offset)).all()
+    rows = latest_per_url(session.scalars(stmt))
     return {
-        "total": len(rows),  # exact enough for a review list; paginate when needed
-        "items": [_to_dict(session, r) for r in rows],
+        "total": len(rows),  # full count across pages
+        "items": [_to_dict(session, r) for r in rows[offset: offset + limit]],
     }
 
 

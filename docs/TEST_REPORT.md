@@ -31,6 +31,8 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | Full suite after T-016 | `.venv\Scripts\python -m pytest -q` | 127 | 0 | 0 | +9 from 118 |
 | 2026-12-02 (s2) | T-017 PDF / PPTX reports | `.venv\Scripts\python -m pytest tests/test_p4_reports.py -q` | 9 | 0 | 0 | 12-item bundle, draft summary from numbers only, summary PUT round-trip, PDF magic + filename, PPTX re-opens through python-pptx with 12 slides + is a valid OOXML zip, edited summary reaches both renders, 404 on unknown run |
 | 2026-12-02 (s2) | Full suite after T-017 | `.venv\Scripts\python -m pytest -q` | 136 | 0 | 0 | +9 from 127 |
+| 2026-12-03 | BUG-029/030 regression | `python3 -m pytest tests/test_bug029_030.py -q` | 9 | 0 | 0 | every spec item present; heatmap AI × question; month comparison and URL changes; run log counts; spec-match note; ≤3 recommendations with evidence; PDF has Japanese headings and tables; site total and re-survey dedupe; export spec columns |
+| 2026-12-03 | Full suite after BUG-029/030 + Code Simplifier | `python3 -m pytest -q` | 188 | 0 | 0 | +9 from 179 |
 
 ## Outstanding failures
 

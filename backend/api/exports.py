@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 import zipfile
 from datetime import datetime, timezone
@@ -61,7 +62,8 @@ RESPONSE_COLUMNS = [
     "model_name", "web_search", "collected_at",
     "interpretation", "galleria_score", "own_group_score", "galleria_rank",
     "own_domain_cited", "sentiment", "needs_review",
-    "brands_recommended", "text",
+    "brands_recommended", "brands_all", "products", "reasons", "specs", "cited_urls",
+    "misinformation", "text",
 ]
 CITATION_COLUMNS = [
     "response_id", "run_id", "month", "ai_id", "question_id",
@@ -99,6 +101,7 @@ def _response_rows(session: Session, f: Filters) -> list[dict[str, Any]]:
             .where(BrandMention.response_id == r.id,
                    BrandMention.analysis_run_id == (label.analysis_run_id if label else None))
         ).all() if label else []
+        ranked = sorted(mentions, key=lambda m: (m.rank or 99, m.brand))
         out.append({
             "response_id": r.id,
             "run_id": r.run_id,
@@ -123,13 +126,27 @@ def _response_rows(session: Session, f: Filters) -> list[dict[str, Any]]:
             "needs_review": label.needs_review if label else "",
             "brands_recommended": "; ".join(
                 f"{m.brand}({m.rank})" if m.rank else m.brand
-                for m in sorted(mentions, key=lambda m: (m.rank or 99, m.brand))
+                for m in ranked
                 if m.recommended
             ),
+            # spec columns: every brand with rank and score, products, reasons, specs, citations, errors
+            "brands_all": "; ".join(
+                f"{m.brand}(rank {m.rank or '-'}, score {m.score})"
+                for m in ranked
+            ),
+            "products": "; ".join(f"{m.brand}: {', '.join(map(str, m.products))}" for m in mentions if m.products),
+            "reasons": _json_or_blank(label.reasons if label else None),
+            "specs": _json_or_blank(label.specs if label else None),
+            "cited_urls": " ".join(c.url_canonical for c in sorted(r.citations, key=lambda c: c.position) if c.url_canonical),
+            "misinformation": _json_or_blank(label.misinformation if label else None),
             "text": r.text,
         })
         kpi_engine.apply_overrides(out[-1], r.id, ov)
     return out
+
+
+def _json_or_blank(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False) if value else ""
 
 
 def _citation_rows(session: Session, f: Filters) -> list[dict[str, Any]]:

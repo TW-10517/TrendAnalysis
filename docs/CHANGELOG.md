@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-03
+- BUG-029 fixed: monthly report rebuilt around the spec's 12 items with tables in PDF and PPTX (heatmap AI × question, reasons, citations, driving sites and next actions, risk quotes, recommended actions with evidence, run log, design proposals, spec-match KPI).
+- BUG-030 fixed: full site count and latest observation per URL; spec columns in the responses export. 9 regression tests; suite 188 passed.
 - P3-4 code review: verdict FAIL before fixes; 12 findings fixed (BUG-017 to BUG-028) with 24 regression tests; report contents gap logged as BUG-029 (T-017), minor items as BUG-030.
 - Merged the two working copies: the 10 P1-P2 code review fixes (BUG-005 to BUG-014, made in the cloud session) applied onto the P4 branch built on the PC. Duplicate T-013 from the cloud session dropped in favour of the PC version.
 - .gitattributes: LF in the repository, CRLF for .cmd scripts.

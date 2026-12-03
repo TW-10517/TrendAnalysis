@@ -139,6 +139,8 @@ def dataset(session: Session, run_id: int, analysis_run_id: int | None = None, a
             "own_domain_cited": lab.own_domain_cited if lab else False,
             "sentiment": lab.sentiment if lab else None,
             "misinformation": lab.misinformation if lab else [],
+            "reasons": lab.reasons if lab else {},
+            "specs": lab.specs if lab else {},
             "needs_review": lab.needs_review if lab else False,
             "brands": {m.brand: {"rank": m.rank, "score": m.score, "recommended": m.recommended} for m in mentions[resp.id]},
             "citations": [{"url": c.url_canonical, "domain": c.domain, "type": c.citation_type, "special": c.special,
