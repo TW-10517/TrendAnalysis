@@ -1,10 +1,14 @@
-"""Responses endpoints (T-014 → T-022 Response explorer)."""
+"""Responses endpoints (T-014 reads; T-022 adds status/needs_review filters + screenshot)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from backend import config
 from backend.models import (
     AnalysisRun,
     BrandMention,
@@ -25,14 +29,22 @@ router = APIRouter(tags=["responses"])
 def list_responses(
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
+    status: list[str] = Query(default=[]),
+    needs_review: bool = Query(default=False),
     f: Filters = Depends(common_filters),
     session: Session = Depends(db),
 ) -> dict:
     base = select(Response).order_by(Response.collected_at.desc())
     base = apply_to_responses(base, f, session)
-    total = session.scalar(
-        apply_to_responses(select(func.count()).select_from(Response), f, session)
-    ) or 0
+    count_base = apply_to_responses(select(func.count()).select_from(Response), f, session)
+    if status:
+        base = base.where(Response.status.in_(status))
+        count_base = count_base.where(Response.status.in_(status))
+    if needs_review:
+        sub = select(ResponseLabel.response_id).where(ResponseLabel.needs_review.is_(True))
+        base = base.where(Response.id.in_(sub))
+        count_base = count_base.where(Response.id.in_(sub))
+    total = session.scalar(count_base) or 0
     rows = session.scalars(base.limit(limit).offset(offset)).all()
     return {
         "total": int(total),
@@ -40,6 +52,21 @@ def list_responses(
         "offset": offset,
         "items": [_response_summary(session, r) for r in rows],
     }
+
+
+@router.get("/responses/{response_id}/screenshot")
+def response_screenshot(response_id: int, session: Session = Depends(db)) -> FileResponse:
+    r = session.get(Response, response_id)
+    if r is None:
+        raise HTTPException(status_code=404, detail="response not found")
+    if not r.screenshot_path:
+        raise HTTPException(status_code=404, detail="no screenshot captured")
+    path = Path(r.screenshot_path).resolve()
+    # Only serve files under RUNS_DIR — guards against stored paths escaping the sandbox.
+    runs_root = Path(config.RUNS_DIR).resolve()
+    if runs_root not in path.parents or not path.is_file():
+        raise HTTPException(status_code=404, detail="screenshot file missing")
+    return FileResponse(path, media_type="image/png")
 
 
 @router.get("/responses/{response_id}")

@@ -4,6 +4,7 @@ import { Placeholder } from "./pages/Placeholder"
 import { Overview } from "./pages/Overview"
 import { Ask } from "./pages/Ask"
 import { Questions } from "./pages/Questions"
+import { Responses } from "./pages/Responses"
 import { RunSurvey } from "./pages/RunSurvey"
 import { Settings } from "./pages/Settings"
 
@@ -14,7 +15,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Overview />} />
         <Route path="heatmap" element={<Placeholder name="Heatmap" task="T-023" />} />
-        <Route path="responses" element={<Placeholder name="Responses" task="T-022" />} />
+        <Route path="responses" element={<Responses />} />
         <Route path="citations" element={<Placeholder name="Citations" task="T-024" />} />
         <Route path="sites" element={<Placeholder name="Site actions" task="T-024" />} />
         <Route path="compare" element={<Placeholder name="Compare months" task="T-025" />} />

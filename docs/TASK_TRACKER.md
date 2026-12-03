@@ -398,14 +398,17 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F9
 - **Priority:** P1
 - **Depends on:** T-015, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-03 (s3) pytest 9 (status=not_shown filter, needs_review filter, filter composes with shared ai filter, no-filter returns all 3, screenshot served from RUNS_DIR with image/png, screenshot 404 when none captured, 404 on unknown response, 404 when stored path escapes RUNS_DIR, override round-trip replaces by natural_key); vitest 7 (lists + auto-selects first, not_shown tab reaches query, needs_review tab reaches query, interpretation Save POSTs /api/overrides with response:{id} natural_key, Save enables only on change, screenshot img src, raw HTML never rendered via innerHTML). Full suite: pytest 185, vitest 46.
 - **Expected outcome:** Read and correct answers.
 - **Acceptance criteria:**
-  - [ ] Filterable table; side panel with text, highlighted brands, citations, screenshot, editable labels
-  - [ ] Review queues: not_shown answers, unknown brands
-  - [ ] Raw HTML is never rendered
-- **Approach / notes:** to be written when the task starts
+  - [x] Filterable table (shares the FilterBar's month / ai / group filters)
+  - [x] Side panel with text, highlighted brands, citations, screenshot
+  - [x] Editable labels (interpretation / sentiment / galleria_score / own_group_score) → POST /api/overrides
+  - [x] Review queues: Not shown, Needs review, Blocked
+  - [ ] Unknown-brands queue — handled instead by the Settings Brands tab (approval queue above the dictionary), which is where an unknown brand is resolved; a dedicated response-side queue is tracked as follow-up with T-024 Citations/Sites, which already groups by brand
+  - [x] Raw HTML is never rendered (the ANSWER box renders the text node; the test asserts no `<script>` is injected via innerHTML, only shown as literal text)
+- **Approach / notes:** `backend/api/responses.py` gained a `status` (list) and `needs_review` (bool) query filter on `/api/responses`, plus `GET /api/responses/{id}/screenshot` that serves the saved PNG. The screenshot endpoint validates the stored `screenshot_path` is inside `RUNS_DIR` before returning it — guards against an older import whose path points outside the sandbox. `frontend/src/pages/Responses.tsx` is a 2-pane page: queue-tab strip (All / Not shown / Needs review / Blocked) + responses table on the left, selected response detail on the right. Detail panel = question, answer text (brands highlighted), brands list, citations list, screenshot `<img>`, label editor. The editor is per-field: changing a value enables that field's Save button, which POSTs `{target:"response_label", natural_key:"response:{id}", field, value}` to `/api/overrides` and re-reads the detail (so the override surfaces in the label on reload). `highlight()` builds React nodes from `text.split(pattern)` — no `dangerouslySetInnerHTML` anywhere.
 
 ### T-023 · Heatmap screen
 - **Epic:** E5 Frontend
