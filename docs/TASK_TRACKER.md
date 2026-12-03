@@ -427,13 +427,17 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F7
 - **Priority:** P1
 - **Depends on:** T-013, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** 2026-12-03 (s3) pytest 6 (diff lists new + dropped with counts, diff empty when same month, diff handles unknown month, /sites sorted by priority, /sites/driving = strong+medium, site-review via /api/overrides round-trip). Vitest 6 (Citations: top URLs + types bars + cited-not-named count; Compare-month input + hint until filter month set. Sites: list sorted by priority, existing reviewed overrides mark rows, Mark-reviewed POST body shape, Only-unreviewed filter hides reviewed rows). Full suite: pytest 191, vitest 52.
 - **Expected outcome:** Citation analysis and the site to-do list.
 - **Acceptance criteria:**
-  - [ ] Top URLs, citation types, cited-but-not-named, new/dropped URLs
-  - [ ] Site survey table with next actions, owner, status; review queue
-- **Approach / notes:** to be written when the task starts
+  - [x] Top URLs (table with CSV export link)
+  - [x] Citation types (horizontal bars sized by share)
+  - [x] Cited-but-not-named (card wired to `kpis.cited_not_named`)
+  - [x] New / dropped URLs (new `GET /api/citations/diff?month&compare_month`)
+  - [x] Site survey table with next actions, owner, status; review queue (Mark-reviewed through overrides)
+  - [x] Owner / operator shown under the URL on each row
+- **Approach / notes:** Backend: new `GET /api/citations/diff?month=X&compare_month=Y` returns `{new, dropped}` URL lists counted from Citation rows joined to Response → Run.month. Site reviewed-state uses the existing `/api/overrides` with `target="site_observation"` and `natural_key="url:{url_canonical}"`, so marking a row reviewed is append-free config that re-labelling won't erase. Frontend: `pages/Citations.tsx` has 3 blocks — a Cited-not-named stat card + Citation-types bars, a Top URLs table (with an Export-CSV link that carries the current filters), and a New/Dropped card with a small compare-month input. `pages/Sites.tsx` is a single priority-sorted table (Pr · URL · operator · category · contribution · next action · Mark-reviewed). It merges `/api/sites` with `/api/overrides` to show which rows are already reviewed and adds an Only-unreviewed filter. The sites table is shared between the Citations and Site actions acceptance (REQ-F7).
 
 ### T-025 · Compare months screen
 - **Epic:** E5 Frontend

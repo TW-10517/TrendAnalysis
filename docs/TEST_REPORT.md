@@ -48,6 +48,9 @@ Record only tests that were actually run.
 | 2026-12-03 (s3) | T-022 responses backend | `.venv\Scripts\python -m pytest tests/test_p5_responses.py -q` | 9 | 0 | 0 | status=not_shown filter, needs_review filter, status composes with shared ai filter, no-filter returns all 3, screenshot served from RUNS_DIR as image/png, 404 when no screenshot captured, 404 on unknown response, 404 when stored path escapes RUNS_DIR, /api/overrides round-trip replaces by natural_key + field |
 | 2026-12-03 (s3) | T-022 full backend suite | `.venv\Scripts\python -m pytest -q` | 185 | 0 | 0 | +9 from 176 |
 | 2026-12-03 (s3) | T-022 frontend | `npx vitest run` | 46 | 0 | 0 | +7 responses cases: lists + auto-selects first for detail (brands highlight in text), Not-shown tab reaches ?status=not_shown, Needs-review tab reaches ?needs_review=true, interpretation Save POSTs /api/overrides with response:{id} natural_key, Save enables only on change, screenshot img src is /api/responses/{id}/screenshot, raw HTML never injected via innerHTML (the `<script>` from a mocked answer renders as literal text) |
+| 2026-12-03 (s3) | T-024 citations/sites backend | `.venv\Scripts\python -m pytest tests/test_p5_citations_sites.py -q` | 6 | 0 | 0 | /citations/diff lists new + dropped with counts, diff empty when same month, diff handles unknown month (returns only the other side), /sites sorted by priority, /sites/driving returns strong+medium, site-review override round-trip |
+| 2026-12-03 (s3) | T-024 full backend suite | `.venv\Scripts\python -m pytest -q` | 191 | 0 | 0 | +6 from 185 |
+| 2026-12-03 (s3) | T-024 frontend | `npx vitest run` | 52 | 0 | 0 | +6 citations_sites cases: Citations top URLs + types + cited-not-named, Compare-month input + hint, Sites list sorted by priority, existing reviewed overrides mark rows, Mark-reviewed POST body, Only-unreviewed filter |
 
 ## Outstanding failures
 

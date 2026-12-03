@@ -4,9 +4,11 @@ import { Placeholder } from "./pages/Placeholder"
 import { Overview } from "./pages/Overview"
 import { Ask } from "./pages/Ask"
 import { Questions } from "./pages/Questions"
+import { Citations } from "./pages/Citations"
 import { Responses } from "./pages/Responses"
 import { RunSurvey } from "./pages/RunSurvey"
 import { Settings } from "./pages/Settings"
+import { Sites } from "./pages/Sites"
 
 // BrowserRouter is in main.tsx; nesting another one here would crash the app.
 export default function App() {
@@ -16,8 +18,8 @@ export default function App() {
         <Route index element={<Overview />} />
         <Route path="heatmap" element={<Placeholder name="Heatmap" task="T-023" />} />
         <Route path="responses" element={<Responses />} />
-        <Route path="citations" element={<Placeholder name="Citations" task="T-024" />} />
-        <Route path="sites" element={<Placeholder name="Site actions" task="T-024" />} />
+        <Route path="citations" element={<Citations />} />
+        <Route path="sites" element={<Sites />} />
         <Route path="compare" element={<Placeholder name="Compare months" task="T-025" />} />
         <Route path="competitors" element={<Placeholder name="Competitors" task="T-026" />} />
         <Route path="ask" element={<Ask />} />
