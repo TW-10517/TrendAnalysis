@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Protocol
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -48,7 +48,7 @@ class Collector(Protocol):
     def collect(self, adapter, question: str) -> tuple[object, str]: ...
 
 
-def get_collector(request) -> Collector:
+def get_collector(request: Request) -> Collector:
     return request.app.state.ask_collector
 
 

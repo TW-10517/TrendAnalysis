@@ -48,6 +48,15 @@
 - **Fix:** `python -m backend --open` opens the browser only after /health answers; start.cmd checks for the venv and pauses on failure so the message stays visible.
 - **Verification:** server start and GET / tested in the workspace; on the PC start.cmd now opens the dashboard (user screenshot, 2026-12-02). Exact original message was not captured.
 
+### BUG-016 · POST /api/ask returned 422 "Field required: query.request"
+- **Severity:** high (blocked T-033 Ask-now from the UI; worked only in tests)
+- **Steps to reproduce:** hit the running backend with a valid body: `curl -X POST http://127.0.0.1:8765/api/ask -H 'content-type: application/json' -d '{"question":"smoke","ais":["A1"]}'`
+- **Expected:** 200 with adapter results
+- **Actual:** `422 {"detail":[{"type":"missing","loc":["query","request"],"msg":"Field required","input":null}]}`
+- **Root cause:** `get_collector(request)` in backend/api/ask.py had no type annotation. FastAPI could not tell it was meant to receive the ASGI Request and treated `request` as a required query parameter named "request". Pytest never caught this because the ask tests override the `get_collector` dependency via `app.dependency_overrides` and thus skip real signature resolution.
+- **Fix:** annotated `get_collector(request: Request)` (added `Request` to the `fastapi` imports).
+- **Verification:** 2026-12-03 live smoke on the running backend — `/api/ask` now returns 200. Existing 6 tests/test_p4_ask.py still pass. Reported by user from the UI.
+
 ### BUG-015 · "モデル" was counted as Dell
 - **Severity:** high (would inflate Dell's share of voice; AI answers say "モデル" constantly)
 - **Steps to reproduce:** `BrandMatcher.analyse("最新のモデルを紹介します")` → Dell found.
