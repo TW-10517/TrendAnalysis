@@ -107,7 +107,7 @@ def build_bundle(session: Session, run_id: int, compare_run_id: int | None = Non
         "reasons": _reasons(rows),
         "citations": _citations(session, run_id, rows, compare_run_id, observations),
         "site_actions": _site_actions(observations),
-        "risks": _risks(session, rows, kpis),
+        "risks": risks(session, rows, kpis),
         "run_log": _run_log(session, run, all_rows, analyser),
         "design_proposals": _design_proposals(all_rows, kpis),
     }
@@ -230,7 +230,7 @@ def _quote(text: str, needle: str, width: int = 80) -> str:
     return text[max(0, i - width // 2): i + width // 2]
 
 
-def _risks(session: Session, rows: list[dict], kpis: dict) -> dict:
+def risks(session: Session, rows: list[dict], kpis: dict) -> dict:
     """Spec item 9: misinformation, outdated information and negative mentions with AI, question
     and the quoted words."""
     alerts = []

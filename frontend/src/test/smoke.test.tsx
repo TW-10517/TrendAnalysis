@@ -46,10 +46,11 @@ test('filter bar lists months newest first and offers a compare month', async ()
 
 test('KPI card shows baseline, change, range and n', () => {
   render(<>
-    <KpiCard label="GALLERIA mention rate" value="22%" note="11 of 50 answers" range="13–35%" />
+    <KpiCard label="GALLERIA mention rate" value="22%" change={null} note="11 of 50 answers" range="13–35%" />
+    <KpiCard label="Rank" value="#2" />
     <KpiCard label="First-place rate" value="12%" change={{ pts: -4.2, notable: true }} />
   </>)
-  expect(screen.getByText('Baseline')).toBeTruthy()
+  expect(screen.getAllByText('Baseline')).toHaveLength(1)  // a KPI with no comparison shows no badge
   expect(screen.getByText('-4.2 pt')).toBeTruthy()
   expect(screen.getByText('95% range 13–35%')).toBeTruthy()
 })

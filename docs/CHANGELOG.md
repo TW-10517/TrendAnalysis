@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-03
+- T-019 Overview screen with live data: `GET /api/overview` (KPIs with change vs compare month, by AI, maker-family share, group B rank heatmap, own-domain citations, risk alerts) and the React screen following the mockup. 6 backend + 2 frontend tests.
 - T-018 frontend shell from the approved mockup: sidebar (ANALYZE / OPERATE, Next run card), page header, filter bar (month, compare month, AI, question groups) kept in the URL, KPI / chart / table cards with CSV and Excel export, all 11 routes. Sidebar stacks on narrow screens.
 - BUG-029 fixed: monthly report rebuilt around the spec's 12 items with tables in PDF and PPTX (heatmap AI × question, reasons, citations, driving sites and next actions, risk quotes, recommended actions with evidence, run log, design proposals, spec-match KPI).
 - BUG-030 fixed: full site count and latest observation per URL; spec columns in the responses export. 9 regression tests; suite 188 passed.

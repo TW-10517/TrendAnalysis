@@ -34,6 +34,8 @@ Record only tests that were actually run.
 | 2026-12-03 | BUG-029/030 regression | `python3 -m pytest tests/test_bug029_030.py -q` | 9 | 0 | 0 | every spec item present; heatmap AI × question; month comparison and URL changes; run log counts; spec-match note; ≤3 recommendations with evidence; PDF has Japanese headings and tables; site total and re-survey dedupe; export spec columns |
 | 2026-12-03 | Full suite after BUG-029/030 + Code Simplifier | `python3 -m pytest -q` | 188 | 0 | 0 | +9 from 179 |
 | 2026-12-03 | T-018 frontend shell | `npx vitest run`; `npx tsc -b`; `npx oxlint src`; Playwright (Chrome) script | 4 | 0 | 0 | nav groups and active page; months newest first and compare list; KPI card baseline/change/range; filter → API and export parameters; screenshots at 1440 and 390 px with 2 imported months, no console errors; AI filter writes ?ai=A4, closes on outside click and Esc |
+| 2026-12-03 | T-019 Overview | `python3 -m pytest tests/test_p5_overview.py -q`; `npx vitest run` | 6 + 6 | 0 | 0 | latest month by default and same numbers as /api/kpis; compare month changes; empty database; maker families count once per answer; heatmap best rank and unranked mention; own citations; screen renders KPIs, changes, finding titles, heatmap links, risks expand; empty-state text; Playwright screenshots 1440/390 px, no console errors |
+| 2026-12-03 | Full backend suite after T-019 | `python3 -m pytest -q` | 194 | 0 | 0 | +6 from 188 |
 
 ## Outstanding failures
 

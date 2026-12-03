@@ -7,11 +7,11 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 14 |
+| BACKLOG | 13 |
 | READY | 1 |
 | IN PROGRESS | 0 |
 | CODE COMPLETE | 3 |
-| TESTING | 11 |
+| TESTING | 12 |
 | VERIFIED | 2 |
 | DONE | 0 |
 | BLOCKED | 1 |
@@ -38,7 +38,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | TESTING |
 | T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | TESTING |
 | T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | TESTING |
-| T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | BACKLOG |
+| T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | TESTING |
 | T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
 | T-021 | Questions screen | E5 Frontend | P1 | T-002, T-018 | BACKLOG |
 | T-022 | Response explorer | E5 Frontend | P1 | T-015, T-018 | BACKLOG |
@@ -336,13 +336,13 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F12
 - **Priority:** P1
 - **Depends on:** T-014, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** TESTING
+- **Test status:** cloud: pytest 194 passed (6 overview), vitest 6 passed, Playwright screenshots desktop/mobile
 - **Expected outcome:** Overview as in the mockup with live data.
 - **Acceptance criteria:**
-  - [ ] 5 KPI cards, mention/first-place by AI, brand share, use-case heatmap, Dospara citation cards, risk alerts
+  - [x] 5 KPI cards, mention/first-place by AI, brand share, use-case heatmap, Dospara citation cards, risk alerts
   - [ ] Values match API responses for November (checked)
-- **Approach / notes:** to be written when the task starts
+- **Approach / notes:** Overview with live data; check against November once the CSVs arrive, then VERIFIED
 
 ### T-020 · Run survey screen
 - **Epic:** E5 Frontend

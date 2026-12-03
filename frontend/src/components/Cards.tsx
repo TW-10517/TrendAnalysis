@@ -4,20 +4,27 @@ import { buttonClass } from '../lib/ui'
 
 export type Change = { pts: number; notable: boolean } | null
 
-/** Headline number: value, change vs the compared month (or Baseline), 95% range and n. */
+/** Headline number: value, change vs the compared month, 95% range and n.
+ *  change null = no month to compare (Baseline); undefined = this KPI has no comparison (no badge). */
+function changeBadge(change: Change | undefined): { text: string; cls: string } | null {
+  if (change === undefined) return null
+  if (change === null) return { text: 'Baseline', cls: 'bg-accent-tint text-accent' }
+  const sign = change.pts > 0 ? '+' : ''
+  const text = `${sign}${change.pts.toFixed(1)} pt${change.notable ? '' : ' · not significant'}`
+  if (!change.notable) return { text, cls: 'bg-line-soft text-muted' }
+  return { text, cls: change.pts >= 0 ? 'bg-accent-tint text-accent' : 'bg-alert-tint text-alert' }
+}
+
 export function KpiCard({ label, value, change, range, note }: {
   label: string; value: string; change?: Change; range?: string; note?: ReactNode
 }) {
-  const badge = change == null
-    ? { text: 'Baseline', cls: 'bg-accent-tint text-accent' }
-    : { text: `${change.pts > 0 ? '+' : ''}${change.pts.toFixed(1)} pt${change.notable ? '' : ' · not significant'}`,
-        cls: !change.notable ? 'bg-line-soft text-muted' : change.pts >= 0 ? 'bg-accent-tint text-accent' : 'bg-alert-tint text-alert' }
+  const badge = changeBadge(change)
   return (
     <div className="rounded-card border border-line bg-surface p-4">
       <div className="text-[13px] font-medium text-ink-3">{label}</div>
       <div className="mt-2 flex flex-wrap items-baseline gap-2">
         <span className="text-[30px] font-bold tracking-[-.02em] tabular">{value}</span>
-        <span className={clsx('rounded px-1.5 py-0.5 text-xs font-semibold', badge.cls)}>{badge.text}</span>
+        {badge && <span className={clsx('rounded px-1.5 py-0.5 text-xs font-semibold', badge.cls)}>{badge.text}</span>}
       </div>
       {note && <div className="mt-1.5 text-xs text-muted tabular">{note}</div>}
       {range && <div className="mt-0.5 text-xs text-faint tabular">95% range {range}</div>}

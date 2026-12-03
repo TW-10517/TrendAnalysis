@@ -11,8 +11,6 @@ export type QuestionRow = { id: string; group: string; tags: string[]; active: b
 
 export type Filters = { months: string[]; compare_month: string | null; ai: string[]; group: string[] }
 
-export const EMPTY_FILTERS: Filters = { months: [], compare_month: null, ai: [], group: [] }
-
 /** Same parameter names as backend/api/filters.py; lists repeat the key (months=a&months=b). */
 export function filtersToQuery(f: Filters): URLSearchParams {
   const q = new URLSearchParams()
