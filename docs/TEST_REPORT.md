@@ -33,6 +33,7 @@ Record only tests that were actually run.
 | 2026-12-02 (s2) | Full suite after T-017 | `.venv\Scripts\python -m pytest -q` | 136 | 0 | 0 | +9 from 127 |
 | 2026-12-03 | BUG-029/030 regression | `python3 -m pytest tests/test_bug029_030.py -q` | 9 | 0 | 0 | every spec item present; heatmap AI × question; month comparison and URL changes; run log counts; spec-match note; ≤3 recommendations with evidence; PDF has Japanese headings and tables; site total and re-survey dedupe; export spec columns |
 | 2026-12-03 | Full suite after BUG-029/030 + Code Simplifier | `python3 -m pytest -q` | 188 | 0 | 0 | +9 from 179 |
+| 2026-12-03 | T-018 frontend shell | `npx vitest run`; `npx tsc -b`; `npx oxlint src`; Playwright (Chrome) script | 4 | 0 | 0 | nav groups and active page; months newest first and compare list; KPI card baseline/change/range; filter → API and export parameters; screenshots at 1440 and 390 px with 2 imported months, no console errors; AI filter writes ?ai=A4, closes on outside click and Esc |
 
 ## Outstanding failures
 

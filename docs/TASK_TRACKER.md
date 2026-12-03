@@ -7,11 +7,11 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 15 |
+| BACKLOG | 14 |
 | READY | 1 |
 | IN PROGRESS | 0 |
 | CODE COMPLETE | 3 |
-| TESTING | 10 |
+| TESTING | 11 |
 | VERIFIED | 2 |
 | DONE | 0 |
 | BLOCKED | 1 |
@@ -37,7 +37,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | TESTING |
 | T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | TESTING |
 | T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | TESTING |
-| T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | BACKLOG |
+| T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | TESTING |
 | T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | BACKLOG |
 | T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
 | T-021 | Questions screen | E5 Frontend | P1 | T-002, T-018 | BACKLOG |
@@ -321,15 +321,15 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-NF4
 - **Priority:** P1
 - **Depends on:** T-001
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** TESTING
+- **Test status:** cloud: vitest 4 passed, tsc, oxlint clean, vite build; Playwright (Chrome) desktop 1440 + mobile 390 screenshots against 2 imported months, no console errors
 - **Expected outcome:** Shared layout and components matching the UI mockup.
 - **Acceptance criteria:**
-  - [ ] Sidebar (ANALYZE / OPERATE groups, Next run card), header, filter bar match the mockup
-  - [ ] Design tokens from ARCHITECTURE.md as Tailwind theme values
-  - [ ] Reusable KPI card (value, change, range, n), chart card, table card with Export button
-  - [ ] Responsive: sidebar stacks on narrow screens
-- **Approach / notes:** to be written when the task starts
+  - [x] Sidebar (ANALYZE / OPERATE groups, Next run card), header, filter bar match the mockup
+  - [x] Design tokens from ARCHITECTURE.md as Tailwind theme values
+  - [x] Reusable KPI card (value, change, range, n), chart card, table card with Export button
+  - [x] Responsive: sidebar stacks on narrow screens
+- **Approach / notes:** Shell, sidebar, URL-backed filter bar, KPI/chart/table cards; screens show a build notice until their task. VERIFIED after the user checks it on the PC
 
 ### T-019 · Overview screen
 - **Epic:** E5 Frontend
