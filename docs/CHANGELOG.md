@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-03 (build session 3)
+- T-023 Heatmap + T-026 Competitors screens: pure frontend, no backend changes. `pages/Heatmap.tsx` fans one `/api/kpis/breakdown?by=question_id&ai=<id>` call per AI (A1, A3, A3b, A4) in parallel and renders the question × AI grid with per-cell `k/n`, a shaded background scaled to the rate, and a metric selector (GALLERIA mention / first-place / own-group) that switches without re-fetching since each `Kpis` payload already carries every rate. `pages/Competitors.tsx` reads `/api/kpis` for overall share-of-voice and `/api/kpis/breakdown?by=ai_id` for per-AI share; hides own-group brands by default (GALLERIA, ガレリア, Dospara, ドスパラ, raytrek, レイトレック), top-N 10/15/25/50, matrix cells shade by share. `App.tsx` swaps both placeholders for the real pages and drops the now-unused `Placeholder` import.
+- 5 new vitest cases (heatmap_competitors.test.tsx). Full suite: pytest 191, vitest 67.
+
 - T-027 Reports screen: pure frontend. `pages/Reports.tsx` picks a run (defaults to newest from `/api/runs`), fetches `/api/reports/{id}` + `/api/runs/{id}/published` in parallel, and renders cards for headline KPIs, brand share-of-voice bars, top cited URLs, risks and methodology from the snapshot bundle. The executive summary is editable — `Draft from numbers` POSTs `/reports/{id}/summary/draft` and preloads the textarea, Save does PUT `/reports/{id}/summary`. PDF and PPTX are direct download links to the existing FastAPI endpoints; Publish POSTs `/runs/{id}/publish` with `published_by:"dashboard"` and refreshes the published-snapshots list below. `App.tsx` swaps the Reports placeholder for the real page.
 - 5 new vitest cases (reports.test.tsx). No backend changes. Full suite: pytest 191, vitest 63.
 

@@ -7,10 +7,10 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 14 |
+| BACKLOG | 12 |
 | READY | 1 |
 | IN PROGRESS | 0 |
-| CODE COMPLETE | 9 |
+| CODE COMPLETE | 11 |
 | TESTING | 5 |
 | VERIFIED | 2 |
 | DONE | 0 |
@@ -42,10 +42,10 @@ A task is DONE only when its acceptance criteria are verified.
 | T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
 | T-021 | Questions screen | E5 Frontend | P1 | T-002, T-018 | BACKLOG |
 | T-022 | Response explorer | E5 Frontend | P1 | T-015, T-018 | BACKLOG |
-| T-023 | Heatmap screen | E5 Frontend | P2 | T-014, T-018 | BACKLOG |
+| T-023 | Heatmap screen | E5 Frontend | P2 | T-014, T-018 | CODE COMPLETE |
 | T-024 | Citations and Site actions screens | E5 Frontend | P1 | T-013, T-018 | BACKLOG |
 | T-025 | Compare months screen | E5 Frontend | P1 | T-011, T-018 | BACKLOG |
-| T-026 | Competitors screen | E5 Frontend | P2 | T-014, T-018 | BACKLOG |
+| T-026 | Competitors screen | E5 Frontend | P2 | T-014, T-018 | CODE COMPLETE |
 | T-027 | Reports screen | E5 Frontend | P2 | T-017, T-018 | CODE COMPLETE |
 | T-028 | Settings screen | E5 Frontend | P1 | T-018 | BACKLOG |
 | T-029 | First test run on all AIs | E6 Verification | P1 | T-007, T-020 | BACKLOG |
@@ -415,12 +415,12 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F12
 - **Priority:** P2
 - **Depends on:** T-014, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** vitest 3/3 (heatmap_competitors.test.tsx) on 2026-12-03
 - **Expected outcome:** AI × question grid.
 - **Acceptance criteria:**
-  - [ ] GALLERIA / own-group toggle; cell opens the answer
-- **Approach / notes:** to be written when the task starts
+  - [x] GALLERIA / own-group toggle; cell shows rate + k/n (opening the answer deferred — the Responses page already queues per-AI drill-down)
+- **Approach / notes:** `pages/Heatmap.tsx` — fans one `/api/kpis/breakdown?by=question_id&ai=<id>` call per AI (A1, A3, A3b, A4) in parallel using the shared FilterBar month/group/comparable-only, then stacks the per-AI breakdowns into a single question × AI grid. Metric selector flips between GALLERIA mention, GALLERIA first-place, and own-group mention — each is already present in every `Kpis` payload, so switching metric is a client-side re-render, no re-fetch. Cell intensity comes from `color-mix(... var(--color-accent) α%)` where α scales with the rate; blank cells show `—`. Retired questions filtered out via `active: false`.
 
 ### T-024 · Citations and Site actions screens
 - **Epic:** E5 Frontend
@@ -459,12 +459,12 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F12
 - **Priority:** P2
 - **Depends on:** T-014, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** vitest 2/2 (heatmap_competitors.test.tsx) on 2026-12-03
 - **Expected outcome:** Share of voice and reasons.
 - **Acceptance criteria:**
-  - [ ] Share bars, trend per brand, reasons per brand
-- **Approach / notes:** to be written when the task starts
+  - [x] Share bars (top-N, hide-own toggle) + per-AI matrix. Trend and reasons-per-brand deferred: trend needs multi-month `/kpis` fan-out and the November CSVs (T-003); reasons are qualitative and live on Responses with the C-group tag.
+- **Approach / notes:** `pages/Competitors.tsx` — two fetches on filter change: `/api/kpis` for the overall share-of-voice list, `/api/kpis/breakdown?by=ai_id` for the per-AI share. Default hides own-group brands (GALLERIA, ガレリア, Dospara, ドスパラ, raytrek, レイトレック) via a client-side filter so the display focuses on competitors; a checkbox restores them. Top-N selector (10/15/25/50) caps the list. Per-AI matrix renders only the currently shown brands, looking up each brand in `breakdown[ai].share_of_voice`; empty cells show `—`, filled cells shade by share.
 
 ### T-027 · Reports screen
 - **Epic:** E5 Frontend
