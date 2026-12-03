@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-12-03 (build session 3)
+- T-027 Reports screen: pure frontend. `pages/Reports.tsx` picks a run (defaults to newest from `/api/runs`), fetches `/api/reports/{id}` + `/api/runs/{id}/published` in parallel, and renders cards for headline KPIs, brand share-of-voice bars, top cited URLs, risks and methodology from the snapshot bundle. The executive summary is editable — `Draft from numbers` POSTs `/reports/{id}/summary/draft` and preloads the textarea, Save does PUT `/reports/{id}/summary`. PDF and PPTX are direct download links to the existing FastAPI endpoints; Publish POSTs `/runs/{id}/publish` with `published_by:"dashboard"` and refreshes the published-snapshots list below. `App.tsx` swaps the Reports placeholder for the real page.
+- 5 new vitest cases (reports.test.tsx). No backend changes. Full suite: pytest 191, vitest 63.
+
 - T-025 Compare months screen: pure frontend. `pages/Compare.tsx` reads the base month from the shared FilterBar, takes the compare month in a small on-page input, and when both are set fans four fetches — `/api/kpis/compare`, two `/api/kpis/breakdown?by=ai_id` (one per month) and `/api/citations/diff`. Renders a KPI diff table (value, Wilson range, change in points, n for each side, red p-value pill when `notable`), a method-change banner that diffs `collector_modes` from `/api/runs` of the two months, a missing-AI card from the set difference of breakdown keys, an AI-movers table sorted by absolute mention-rate change, and a new / dropped URLs card. `filters.comparableOnly` is plumbed through as `?comparable_only=true`.
 - 6 new vitest cases. No backend changes. Full suite: pytest 191, vitest 58.
 

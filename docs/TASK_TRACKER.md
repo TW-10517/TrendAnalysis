@@ -7,10 +7,10 @@ A task is DONE only when its acceptance criteria are verified.
 
 | Status | Count |
 | --- | --- |
-| BACKLOG | 15 |
+| BACKLOG | 14 |
 | READY | 1 |
 | IN PROGRESS | 0 |
-| CODE COMPLETE | 8 |
+| CODE COMPLETE | 9 |
 | TESTING | 5 |
 | VERIFIED | 2 |
 | DONE | 0 |
@@ -46,7 +46,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-024 | Citations and Site actions screens | E5 Frontend | P1 | T-013, T-018 | BACKLOG |
 | T-025 | Compare months screen | E5 Frontend | P1 | T-011, T-018 | BACKLOG |
 | T-026 | Competitors screen | E5 Frontend | P2 | T-014, T-018 | BACKLOG |
-| T-027 | Reports screen | E5 Frontend | P2 | T-017, T-018 | BACKLOG |
+| T-027 | Reports screen | E5 Frontend | P2 | T-017, T-018 | CODE COMPLETE |
 | T-028 | Settings screen | E5 Frontend | P1 | T-018 | BACKLOG |
 | T-029 | First test run on all AIs | E6 Verification | P1 | T-007, T-020 | BACKLOG |
 | T-030 | Analyser accuracy check | E6 Verification | P1 | T-012 | BACKLOG |
@@ -471,12 +471,12 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F14
 - **Priority:** P2
 - **Depends on:** T-017, T-018
-- **Status:** BACKLOG
-- **Test status:** not tested
+- **Status:** CODE COMPLETE
+- **Test status:** vitest 5/5 (reports.test.tsx) on 2026-12-03
 - **Expected outcome:** Report preview and export.
 - **Acceptance criteria:**
-  - [ ] Preview from the snapshot; PDF and PPTX download; publish action
-- **Approach / notes:** to be written when the task starts
+  - [x] Preview from the snapshot; PDF and PPTX download; publish action
+- **Approach / notes:** `frontend/src/pages/Reports.tsx` — run picker defaulting to the newest `/api/runs` entry; parallel fetch of `/api/reports/{id}` bundle and `/api/runs/{id}/published`; cards for headline KPIs, brand share, top URLs, risks, methodology; editable executive summary (`Draft from numbers` → POST `/summary/draft`, Save → PUT `/summary`); `PDF`/`PPTX` download links hit the FastAPI endpoints; `Publish snapshot` POSTs `/runs/{id}/publish` with `published_by:"dashboard"` and the published list refreshes.
 
 ### T-028 · Settings screen
 - **Epic:** E5 Frontend

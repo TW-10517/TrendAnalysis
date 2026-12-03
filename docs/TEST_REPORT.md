@@ -52,6 +52,7 @@ Record only tests that were actually run.
 | 2026-12-03 (s3) | T-024 full backend suite | `.venv\Scripts\python -m pytest -q` | 191 | 0 | 0 | +6 from 185 |
 | 2026-12-03 (s3) | T-024 frontend | `npx vitest run` | 52 | 0 | 0 | +6 citations_sites cases: Citations top URLs + types + cited-not-named, Compare-month input + hint, Sites list sorted by priority, existing reviewed overrides mark rows, Mark-reviewed POST body, Only-unreviewed filter |
 | 2026-12-03 (s3) | T-025 compare frontend | `npx vitest run` | 58 | 0 | 0 | +6 compare cases: no fetch until both months set + are different, KPI diff table renders values + marks notable rows (Fisher p<0.05) only, method-change banner from differing collector_modes, missing-AI markers (A3 base-only + A4 compare-only), AI movers sorted by absolute change, new / dropped URLs |
+| 2026-12-03 (s3) | T-027 reports frontend | `npx vitest run` | 63 | 0 | 0 | +5 reports cases: auto-selects first run and renders headline KPIs (60.0% from 30/50) + brand share-of-voice bars + risks list, summary editor loads bundle.summary and the Draft button replaces it then Save PUTs /api/reports/{id}/summary, PDF/PPTX hrefs point at the FastAPI endpoints, Publish POSTs /api/runs/{id}/publish with published_by:"dashboard", published-history card lists existing snapshots |
 
 ## Outstanding failures
 

@@ -6,6 +6,7 @@ import { Ask } from "./pages/Ask"
 import { Questions } from "./pages/Questions"
 import { Citations } from "./pages/Citations"
 import { Compare } from "./pages/Compare"
+import { Reports } from "./pages/Reports"
 import { Responses } from "./pages/Responses"
 import { RunSurvey } from "./pages/RunSurvey"
 import { Settings } from "./pages/Settings"
@@ -26,7 +27,7 @@ export default function App() {
         <Route path="ask" element={<Ask />} />
         <Route path="run" element={<RunSurvey />} />
         <Route path="questions" element={<Questions />} />
-        <Route path="reports" element={<Placeholder name="Reports" task="T-027" />} />
+        <Route path="reports" element={<Reports />} />
         <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
