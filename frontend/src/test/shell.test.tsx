@@ -64,6 +64,18 @@ describe("Shell", () => {
     fireEvent.click(checkbox)
     expect(checkbox.checked).toBe(true)
   })
+
+  test("page-info button reveals the 'What this page is for' blurb", () => {
+    renderAt("/citations")
+    expect(screen.queryByTestId("page-info-panel")).toBeNull()
+    const btn = screen.getByTestId("page-info-toggle")
+    fireEvent.click(btn)
+    const panel = screen.getByTestId("page-info-panel")
+    expect(panel.textContent).toContain("What this page is for")
+    expect(panel.textContent?.toLowerCase()).toContain("cited")
+    fireEvent.click(btn)
+    expect(screen.queryByTestId("page-info-panel")).toBeNull()
+  })
 })
 
 describe("Cards", () => {

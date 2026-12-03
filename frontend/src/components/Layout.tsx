@@ -25,7 +25,7 @@ export function Layout() {
         if (i.to === location.pathname) return i
       }
     }
-    return { label: "Overview" }
+    return { label: "Overview", info: "" }
   }, [location.pathname])
 
   const showFilters = !NO_FILTER_PATHS.has(location.pathname)
@@ -36,7 +36,7 @@ export function Layout() {
         nextRun={{ month: "December 2026", due: "due 2026-12-20", status: "Scheduled" }}
       />
       <div className="min-w-0 flex-1">
-        <Header title={current.label} subtitle={filters.month} />
+        <Header title={current.label} subtitle={filters.month} info={current.info} />
         {showFilters && <FilterBar value={filters} onChange={setFilters} />}
         <main className="p-6">
           <Outlet context={{ filters }} />
