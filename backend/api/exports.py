@@ -16,6 +16,7 @@ one export from another.
 from __future__ import annotations
 
 import csv
+import re
 import io
 import zipfile
 from datetime import datetime, timezone
@@ -40,6 +41,8 @@ from backend.models import (
     Site,
     SiteObservation,
 )
+
+from analysis import kpis as kpi_engine
 
 from .deps import db
 from .filters import Filters, apply_to_citations, apply_to_responses, apply_to_site_observations, common_filters
@@ -80,6 +83,7 @@ SITE_COLUMNS = [
 
 def _response_rows(session: Session, f: Filters) -> list[dict[str, Any]]:
     stmt = apply_to_responses(select(Response).order_by(Response.id), f, session)
+    ov = kpi_engine._overrides(session)  # exports show corrected labels like every other view
     out: list[dict[str, Any]] = []
     for r in session.scalars(stmt).all():
         run = session.get(Run, r.run_id)
@@ -125,6 +129,7 @@ def _response_rows(session: Session, f: Filters) -> list[dict[str, Any]]:
             ),
             "text": r.text,
         })
+        kpi_engine.apply_overrides(out[-1], r.id, ov)
     return out
 
 
@@ -197,8 +202,19 @@ def to_csv(columns: list[str], rows: list[dict[str, Any]]) -> bytes:
                             extrasaction="ignore", lineterminator="\r\n")
     writer.writeheader()
     for row in rows:
-        writer.writerow({k: ("" if row.get(k) is None else row[k]) for k in columns})
+        writer.writerow({k: _safe_text("" if row.get(k) is None else row[k]) for k in columns})
     return buf.getvalue().encode("utf-8")
+
+
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe_text(value: Any) -> Any:
+    """AI answer text is data: a leading = + - @ must not become a spreadsheet formula
+    (review P3-4 #4). Numbers are left alone."""
+    if isinstance(value, str) and value.startswith(FORMULA_START):
+        return "'" + value
+    return value
 
 
 def _xlsx_cell(value: Any) -> Any:
@@ -212,8 +228,11 @@ def to_xlsx(sheet_name: str, columns: list[str], rows: list[dict[str, Any]]) -> 
     ws = wb.active
     ws.title = sheet_name[:31]  # Excel sheet name limit
     ws.append(columns)
-    for row in rows:
-        ws.append([_xlsx_cell(row.get(c)) for c in columns])
+    for r_i, row in enumerate(rows, start=2):
+        for c_i, c in enumerate(columns, start=1):
+            cell = ws.cell(row=r_i, column=c_i, value=_xlsx_cell(row.get(c)))
+            if isinstance(cell.value, str):
+                cell.data_type = "s"  # always text, never a formula (review P3-4 #4)
     for i, _ in enumerate(columns, start=1):
         ws.column_dimensions[get_column_letter(i)].width = 22
     out = io.BytesIO()
@@ -221,14 +240,19 @@ def to_xlsx(sheet_name: str, columns: list[str], rows: list[dict[str, Any]]) -> 
     return out.getvalue()
 
 
+def _tag(values) -> str:
+    """Only plain ASCII letters, digits and '-' reach the file name (review P3-4 #9)."""
+    return "-".join(re.sub(r"[^A-Za-z0-9-]", "", str(v)) for v in values if re.sub(r"[^A-Za-z0-9-]", "", str(v)))
+
+
 def _filename(stem: str, f: Filters, ext: str) -> str:
     tags = []
-    if f.months:
-        tags.append("-".join(f.months))
-    if f.ai_ids:
-        tags.append("ai-" + "-".join(f.ai_ids))
-    if f.groups:
-        tags.append("g-" + "".join(f.groups))
+    if f.months and _tag(f.months):
+        tags.append(_tag(f.months))
+    if f.ai_ids and _tag(f.ai_ids):
+        tags.append("ai-" + _tag(f.ai_ids))
+    if f.groups and _tag(f.groups):
+        tags.append("g-" + _tag(f.groups))
     suffix = ("_" + "_".join(tags)) if tags else ""
     return f"{stem}{suffix}.{ext}"
 

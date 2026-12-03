@@ -81,3 +81,66 @@ def test_review3_published_report_is_frozen(app_with_runs):
     draft = client.get(f"/api/reports/{rid}", params={"draft": "true"}).json()
     assert draft["published"] is False and draft["summary"] == "後から変更した要約"
     assert draft["items"]["headline_kpis"]["first_place_rate"]["k"] == 1
+
+
+def _ok_ids(client, month):
+    return [r["id"] for r in client.get("/api/responses", params={"months": month}).json()["items"] if r["status"] == "ok"]
+
+
+def test_review4_no_formulas_in_exports(app_with_runs, tmp_path):
+    import io
+    from openpyxl import load_workbook
+    from backend.api.exports import to_csv, to_xlsx
+    rows = [{"text": '=HYPERLINK("http://evil","x")', "n": -1}, {"text": "@SUM(A1)", "n": 2}]
+    csv_text = to_csv(["text", "n"], rows).decode("utf-8-sig")
+    assert "\"'=HYPERLINK" in csv_text and "\"'@SUM" in csv_text and '"-1"' in csv_text
+    ws = load_workbook(io.BytesIO(to_xlsx("t", ["text", "n"], rows))).active
+    assert ws["A2"].data_type == "s" and ws["A2"].value == '=HYPERLINK("http://evil","x")'  # text, not a formula
+    assert ws["B2"].value == -1
+
+
+def test_review6_exports_apply_corrections(app_with_runs):
+    client, ids = app_with_runs
+    rid = next(i for i in _ok_ids(client, "2026-11"))
+    assert client.post("/api/overrides", json={"target": "response_label", "natural_key": f"response:{rid}",
+                                               "field": "galleria_score", "value": 3}).status_code == 201
+    csv_text = client.get("/api/export/responses.csv", params={"months": "2026-11"}).content.decode("utf-8-sig")
+    import csv, io
+    row = next(r for r in csv.DictReader(io.StringIO(csv_text)) if r["response_id"] == str(rid))
+    assert row["galleria_score"] == "3"
+
+
+@pytest.mark.parametrize("field,value", [("galleria_score", "3"), ("galleria_score", 7), ("interpretation", "foo"),
+                                         ("galleria_score", True), ("text", "x")])
+def test_review6_override_values_validated(app_with_runs, field, value):
+    client, ids = app_with_runs
+    rid = _ok_ids(client, "2026-11")[0]
+    r = client.post("/api/overrides", json={"target": "response_label", "natural_key": f"response:{rid}",
+                                            "field": field, "value": value})
+    assert r.status_code == 400
+    assert client.get("/api/kpis", params={"months": "2026-11"}).status_code == 200
+
+
+def test_review6_own_group_correction_counts(app_with_runs):
+    client, ids = app_with_runs
+    before = client.get("/api/kpis", params={"months": "2026-11"}).json()["kpis"]["own_group_mention_rate"]["k"]
+    from sqlalchemy import select
+    from backend.models import Response, ResponseLabel
+    with client.app.state.sessions() as s:
+        rid = s.scalar(select(ResponseLabel.response_id).join(Response, Response.id == ResponseLabel.response_id)
+                       .where(Response.run_id == ids["2026-11"], ResponseLabel.own_group_score != 0))
+    assert before >= 1 and rid is not None
+    client.post("/api/overrides", json={"target": "response_label", "natural_key": f"response:{rid}",
+                                        "field": "own_group_score", "value": 0})
+    after = client.get("/api/kpis", params={"months": "2026-11"}).json()["kpis"]["own_group_mention_rate"]["k"]
+    assert after == before - 1
+
+
+def test_review9_export_filename_is_safe(app_with_runs):
+    client, ids = app_with_runs
+    r = client.get("/api/export/responses.csv", params={"months": 'x"; filename=evil.bat; a="'})
+    assert r.status_code == 200
+    cd = r.headers["content-disposition"]
+    assert cd.count("filename=") == 1 and ";" not in cd.split("filename=")[1]
+    r = client.get("/api/export/responses.csv", params={"months": "２０２６-11"})
+    assert r.status_code == 200

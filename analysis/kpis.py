@@ -55,8 +55,37 @@ def latest_analysis(session: Session, run_id: int) -> AnalysisRun | None:
                           .order_by(AnalysisRun.id.desc()))
 
 
+# Fields a person may correct on an answer, with the values allowed (review P3-4 #6).
+OVERRIDE_FIELDS = {
+    "interpretation": ("gpu", "npu", "both", "unclear"),
+    "galleria_score": (-1, 0, 1, 2, 3),
+    "own_group_score": (-1, 0, 1, 2, 3),
+    "sentiment": ("positive", "neutral", "negative"),
+}
+
+
+def validate_override(field: str, value) -> None:
+    allowed = OVERRIDE_FIELDS.get(field)
+    if allowed is None:
+        raise ValueError(f"field must be one of {sorted(OVERRIDE_FIELDS)}")
+    if isinstance(value, bool) or value not in allowed:
+        raise ValueError(f"{field} must be one of {list(allowed)}")
+
+
 def _overrides(session: Session) -> dict[tuple, object]:
-    return {(o.natural_key, o.field): o.value.get("v") for o in session.scalars(select(Override))}
+    """Corrections to answer labels, keyed (natural_key, field). Only target response_label."""
+    return {(o.natural_key, o.field): o.value.get("v")
+            for o in session.scalars(select(Override).where(Override.target == "response_label"))}
+
+
+def apply_overrides(row: dict, response_id: int, ov: dict) -> dict:
+    """Apply corrections to one answer row in place; the one function every view uses."""
+    key = f"response:{response_id}"
+    for fld in OVERRIDE_FIELDS:
+        if (key, fld) in ov:
+            row[fld] = ov[(key, fld)]
+            row.setdefault("overridden", []).append(fld)
+    return row
 
 
 def dataset(session: Session, run_id: int, analysis_run_id: int | None = None, ai_ids=None, groups=None,
@@ -105,11 +134,7 @@ def dataset(session: Session, run_id: int, analysis_run_id: int | None = None, a
             "citations": [{"url": c.url_canonical, "domain": c.domain, "type": c.citation_type, "special": c.special,
                            "galleria_nearby": c.galleria_nearby} for c in cites[resp.id]],
         }
-        for fld in ("interpretation", "galleria_score", "own_group_score", "sentiment"):
-            if (key, fld) in ov:
-                row[fld] = ov[(key, fld)]
-                row.setdefault("overridden", []).append(fld)
-        out.append(row)
+        out.append(apply_overrides(row, resp.id, ov))
     return out
 
 
@@ -122,6 +147,8 @@ def _galleria_named(row: dict) -> bool:
 
 
 def _own_group_named(row: dict) -> bool:
+    if "own_group_score" in row.get("overridden", ()):  # a correction decides (review P3-4 #6)
+        return row["own_group_score"] != 0
     return row["own_group_score"] != 0 or any(b in OWN_GROUP for b in row["brands"])
 
 

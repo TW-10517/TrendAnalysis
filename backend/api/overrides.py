@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from analysis import kpis as kpi_engine
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -48,9 +49,13 @@ def create_override(body: OverrideIn, session: Session = Depends(db)) -> dict:
             detail=f"response_label field must be one of {sorted(ALLOWED_RESPONSE_FIELDS)}",
         )
     if body.target == "response_label":
-        rid = body.natural_key.split(":", 1)[1] if ":" in body.natural_key else body.natural_key
-        if not rid.isdigit() or session.get(Response, int(rid)) is None:
-            raise HTTPException(status_code=400, detail="unknown response for natural_key")
+        prefix, _, rid = body.natural_key.partition(":")
+        if prefix != "response" or not rid.isdigit() or session.get(Response, int(rid)) is None:
+            raise HTTPException(status_code=400, detail="natural_key must be response:<id> of an existing answer")
+        try:
+            kpi_engine.validate_override(body.field, body.value)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
 
     # Replace the existing override for the same natural_key + field (overrides are
     # a decision record, not append-only history).
