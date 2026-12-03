@@ -62,15 +62,41 @@ class Adapter:
             except Exception:  # noqa: BLE001 - pop-ups are optional
                 pass
 
+    @staticmethod
+    def visible(page, selector: str, timeout: float = 20.0):
+        """First *visible* element matching any of the comma-separated selectors. Sites keep a
+        hidden copy of their input for other layouts (ChatGPT: mobile + desktop composer)."""
+        deadline = time.monotonic() + timeout
+        while True:
+            loc = page.locator(selector)
+            for i in range(loc.count()):
+                el = loc.nth(i)
+                try:
+                    if el.is_visible():
+                        return el
+                except Exception:  # noqa: BLE001 - element went away while checking
+                    pass
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"no visible element for {selector!r} after {timeout:.0f}s")
+            time.sleep(0.5)
+
     def submit(self, page, question: str) -> None:
-        box = page.locator(self.input_selector).first
-        box.wait_for(timeout=20_000)
+        self._question = question
+        box = self.visible(page, self.input_selector)
         box.click()
-        box.fill(question) if box.evaluate("e => e.tagName") == "TEXTAREA" else page.keyboard.insert_text(question)
-        if self.send_selector and page.locator(self.send_selector).count():
-            page.locator(self.send_selector).first.click()
+        if box.evaluate("e => e.tagName") in ("TEXTAREA", "INPUT"):
+            box.fill(question)
         else:
-            page.keyboard.press("Enter")
+            page.keyboard.insert_text(question)
+        page.wait_for_timeout(300)  # let the site enable its send button
+        try:
+            send = self.visible(page, self.send_selector, timeout=3) if self.send_selector else None
+        except TimeoutError:
+            send = None
+        if send is not None and send.is_enabled():
+            send.click()
+        else:
+            box.press("Enter")
 
     def is_generating(self, page) -> bool:
         return False
