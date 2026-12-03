@@ -215,7 +215,14 @@ def import_run(folder: Path, session: Session, runs_dir: Path | None = None, run
     run.ai_timings = manifest.ai_timings
     session.flush()
     used_versions = sorted({current[r.question_id].id for r in responses})
-    session.add(QuestionSetSnapshot(run_id=run.id, question_version_ids=used_versions))
+    # QuestionSetSnapshot.run_id has a UNIQUE constraint; re-entrant imports on an
+    # existing run (e.g. /import-agent followed by /finish) would hit it. Merge
+    # into any existing snapshot instead of inserting a second row.
+    existing_snap = session.scalar(select(QuestionSetSnapshot).where(QuestionSetSnapshot.run_id == run.id))
+    if existing_snap is None:
+        session.add(QuestionSetSnapshot(run_id=run.id, question_version_ids=used_versions))
+    else:
+        existing_snap.question_version_ids = sorted(set(existing_snap.question_version_ids) | set(used_versions))
 
     dest = Path(runs_dir or config.RUNS_DIR) / str(run.id)
     by_key: dict[str, Response] = {}

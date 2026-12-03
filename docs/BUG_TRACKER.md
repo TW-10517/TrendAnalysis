@@ -2,6 +2,8 @@
 
 | ID | Severity | Title | Status | Found | Fixed | Verified |
 | --- | --- | --- | --- | --- | --- | --- |
+| BUG-018 | high | Re-entrant import of a run folder failed with `UNIQUE constraint failed: question_set_snapshots.run_id` when `/import-agent` was followed by `/finish` | Fixed | 2026-12-03 | 2026-12-03 | 2026-12-03 |
+| BUG-017 | high | POST /api/ask returned 422 "Field required: query.request" from the running backend (worked only in tests) | Fixed | 2026-12-03 | 2026-12-03 | 2026-12-03 |
 | BUG-016 | high | Frontend shell rendered a blank page because `App.tsx` nested a second `<BrowserRouter>` inside the one in `main.tsx` | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-015 | high | "モデル" (the Japanese word "model") was counted as Dell | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
 | BUG-004 | medium | "VRAM 16GB" also read as 16 GB of RAM | Fixed | 2026-12-02 | 2026-12-02 | 2026-12-02 |
@@ -48,7 +50,19 @@
 - **Fix:** `python -m backend --open` opens the browser only after /health answers; start.cmd checks for the venv and pauses on failure so the message stays visible.
 - **Verification:** server start and GET / tested in the workspace; on the PC start.cmd now opens the dashboard (user screenshot, 2026-12-02). Exact original message was not captured.
 
-### BUG-016 · POST /api/ask returned 422 "Field required: query.request"
+### BUG-018 · Re-entrant import of a run folder failed with UNIQUE constraint on question_set_snapshots.run_id
+- **Severity:** high (blocks the `/import-agent` → `/finish` flow for any run collected through the agent)
+- **Steps to reproduce:**
+  1. `POST /api/runs` to create a run id R with `modes` all `agent`.
+  2. `POST /api/runs/R/import-agent` pointing at a prepared folder → 200.
+  3. `POST /api/runs/R/finish` → 500 `UNIQUE constraint failed: question_set_snapshots.run_id`.
+- **Expected:** `/finish` closes the run and leaves one question-set snapshot row per run.
+- **Actual:** both endpoints invoke `backend.importer.import_run`, which unconditionally inserted a `QuestionSetSnapshot(run_id=R, …)`. The second insert violated the UNIQUE on `run_id`.
+- **Root cause:** the importer treated snapshot creation as always-new instead of upsert-per-run.
+- **Fix:** before inserting, `import_run` now looks up any existing snapshot for the run; present → merge `question_version_ids`, absent → insert.
+- **Verification:** 2026-12-03 live run — re-ran the full flow on a synthesised agent-run folder; `/finish` returned 200 and the run now carries exactly one snapshot. KPIs for 2026-11 then showed 4 rows, 3 collected, share-of-voice = GALLERIA / マウスコンピューター / FRONTIER / ドスパラ after `python -m analysis.pipeline 2 --no-llm`.
+
+### BUG-017 · POST /api/ask returned 422 "Field required: query.request"
 - **Severity:** high (blocked T-033 Ask-now from the UI; worked only in tests)
 - **Steps to reproduce:** hit the running backend with a valid body: `curl -X POST http://127.0.0.1:8765/api/ask -H 'content-type: application/json' -d '{"question":"smoke","ais":["A1"]}'`
 - **Expected:** 200 with adapter results
