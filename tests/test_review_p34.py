@@ -144,3 +144,36 @@ def test_review9_export_filename_is_safe(app_with_runs):
     assert cd.count("filename=") == 1 and ";" not in cd.split("filename=")[1]
     r = client.get("/api/export/responses.csv", params={"months": "２０２６-11"})
     assert r.status_code == 200
+
+
+from analysis.brands import BrandDef, BrandMatcher  # noqa: E402
+from backend.seed import BRANDS  # noqa: E402
+
+M = BrandMatcher([BrandDef(n, a, g, r) for n, a, g, r, _ in BRANDS])
+
+
+def _scores(text):
+    return {m.brand: m.score for m in M.analyse(text)}
+
+
+def test_review7_top_pick_in_prose_scores_3():
+    assert _scores("GALLERIAが最もおすすめです。")["GALLERIA"] == 3
+    s = _scores("最もおすすめはGALLERIAで、次点はDAIVです。")
+    assert s["GALLERIA"] == 3 and s["マウスコンピューター"] == 1
+
+
+@pytest.mark.parametrize("text,brand", [
+    ("詳しくは各メーカーの公式HPで確認してください", "HP"),
+    ("マウスとキーボードが付属するゲーミングPC", "マウスコンピューター"),
+    ("- マウスとキーボードが付属", "マウスコンピューター"),
+])
+def test_review7_everyday_words_are_not_brands(text, brand):
+    assert brand not in _scores(text)
+
+
+@pytest.mark.parametrize("text,brand", [
+    ("HPのOMENシリーズ", "HP"), ("日本HPのワークステーション", "HP"),
+    ("マウスコンピューターのDAIV", "マウスコンピューター"), ("マウスのPCがおすすめ", "マウスコンピューター"),
+])
+def test_review7_real_brand_mentions_still_found(text, brand):
+    assert brand in _scores(text)

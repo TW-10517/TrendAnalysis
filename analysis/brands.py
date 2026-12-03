@@ -14,6 +14,9 @@ PARENT = {"G-Tune": "マウスコンピューター", "NEXTGEAR": "マウスコ�
 PC_CONTEXT = re.compile(r"(コンピュータ|コンピューター|PC|パソコン|BTO|DAIV|G-?Tune|NEXTGEAR|ゲーミング|ワークステーション|ノート|デスクトップ)", re.I)
 URL = re.compile(r"https?://\S+|\b[\w.-]+\.(?:co\.jp|com|jp|net)\S*", re.I)
 ITEM = re.compile(r"^\s*(?:[-*・●■◆▶︎]|\d{1,2}[.)．、]|[①-⑳]|#{1,4}\s|【|第\d+位|\d+位)")
+CONTEXT_WINDOW = 12
+DEVICE_CONTEXT = re.compile(r"(キーボード|マウスパッド|クリック|ホイール|ワイヤレスマウス|ゲーミングマウス|マウス操作|マウスで)")
+HOMEPAGE = re.compile(r"(公式\s?HP|ホームHP|HP\s?(で|を|に|から|上|より|参照|確認|をご覧))")
 TOP_PICK = re.compile(r"(最もおすすめ|一番おすすめ|イチオシ|最有力|ベストバイ|第一候補|特におすすめ|最初に検討)")
 NEGATIVE = re.compile(r"(おすすめしません|おすすめできない|避け(た|る)方が|不向き|向いていない|注意が必要|やめた方|候補から外)")
 
@@ -56,7 +59,7 @@ class Mention:
         """BR-2: −1 negative (overrides), 3 first/top pick, 2 top 3, 1 other mention."""
         if self.negative:
             return -1
-        if self.recommended and (self.rank == 1 or self.top_pick):
+        if self.top_pick or (self.recommended and self.rank == 1):  # top pick counts in prose too (BR-2)
             return 3
         if self.recommended and self.rank is not None and self.rank <= 3:
             return 2
@@ -82,6 +85,9 @@ class BrandMatcher:
                 self._pats.append((brand, pat))
 
     def brands_in(self, line: str, *, in_ranked_item: bool = False) -> list[BrandDef]:
+        return [b for _, b in self.hits(line, in_ranked_item=in_ranked_item)]
+
+    def hits(self, line: str, *, in_ranked_item: bool = False) -> list[tuple[int, BrandDef]]:
         """Brands named in one line, in order of appearance, applying context rules.
 
         in_ranked_item: True when the line starts with a ranking marker
@@ -95,14 +101,17 @@ class BrandMatcher:
             m = pat.search(line)
             if not m:
                 continue
-            if brand.context_rule == "needs_pc_context" and not (
-                in_ranked_item or PC_CONTEXT.search(line)
+            near = line[max(0, m.start() - CONTEXT_WINDOW): m.end() + CONTEXT_WINDOW]
+            if brand.context_rule == "needs_pc_context" and (
+                DEVICE_CONTEXT.search(near) or (not in_ranked_item and not PC_CONTEXT.search(near))
             ):
-                continue
+                continue  # the PC word must be next to the name, and "マウスとキーボード" is a device (review P3-4 #7)
+            if brand.name == "HP" and HOMEPAGE.search(line[max(0, m.start() - 4): m.end() + 6]):
+                continue  # "公式HP" / "HPで確認" means homepage, not the maker (review P3-4 #7)
             key = brand.parent
             if key not in first_hit or m.start() < first_hit[key][0]:
                 first_hit[key] = (m.start(), brand)
-        return [brand for _, brand in sorted(first_hit.values(), key=lambda hit: hit[0])]
+        return sorted(first_hit.values(), key=lambda hit: hit[0])
 
     def analyse(self, text: str) -> list[Mention]:
         mentions: dict[str, Mention] = {}
@@ -112,12 +121,15 @@ class BrandMatcher:
             if not line:
                 continue
             is_item = bool(ITEM.match(line))
-            found = self.brands_in(line, in_ranked_item=is_item)
+            hits = self.hits(line, in_ranked_item=is_item)
+            found = [b for _, b in hits]
             if not found:
                 continue
             if is_item:
                 rank += 1
-            top_pick = bool(TOP_PICK.search(line))
+            # "最もおすすめ" belongs to the brand named closest to it, not to every brand on the line
+            tp = TOP_PICK.search(line)
+            top_brand = min(hits, key=lambda h: abs(h[0] - tp.start()))[1].parent if tp else None
             # a warning only applies when it names a single brand
             negative = len(found) == 1 and bool(NEGATIVE.search(line))
             for brand in found:
@@ -127,7 +139,7 @@ class BrandMatcher:
                 m.lines.append(line[:300])
                 if is_item and m.rank is None:
                     m.rank, m.recommended = rank, True
-                if top_pick:
+                if brand.parent == top_brand:
                     m.top_pick = True
                 if negative:
                     m.negative = True
