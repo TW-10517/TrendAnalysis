@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from analysis import kpis as kpi_engine
+from backend import reporting
 from backend.models import AnalysisRun, PublishedReport, Run
 
 from .deps import db
@@ -35,25 +36,28 @@ def publish(run_id: int, body: PublishIn, session: Session = Depends(db)) -> dic
     ar = kpi_engine.latest_analysis(session, run_id)
     if ar is None:
         raise HTTPException(status_code=400, detail="no analysis run for this run yet")
-    rows = kpi_engine.collected(kpi_engine.dataset(session, run_id, ar.id))
+    kpis = kpi_engine.kpis(kpi_engine.dataset(session, run_id, ar.id))
+    bundle = reporting.build_bundle(session, run_id, compare_run_id=body.compare_run_id)
     payload = {
         "run_id": run_id,
         "analysis_run_id": ar.id,
         "month": run.month,
-        "n": len(rows),
-        "kpis": kpi_engine.kpis(rows),
+        "n": kpis["n_collected"],
+        "kpis": kpis,
+        # the whole report, summary included, is frozen here (REQ-F10, review P3-4 #3)
+        "report": reporting.bundle_to_dict(bundle),
     }
     if body.compare_run_id is not None:
         c_run = session.get(Run, body.compare_run_id)
         if c_run is None:
             raise HTTPException(status_code=400, detail="compare_run not found")
         c_ar = kpi_engine.latest_analysis(session, body.compare_run_id)
-        c_rows = kpi_engine.collected(kpi_engine.dataset(session, body.compare_run_id, c_ar.id if c_ar else None))
+        c_kpis = kpi_engine.kpis(kpi_engine.dataset(session, body.compare_run_id, c_ar.id if c_ar else None))
         payload["compare"] = {
             "run_id": body.compare_run_id,
             "month": c_run.month,
-            "n": len(c_rows),
-            "kpis": kpi_engine.kpis(c_rows),
+            "n": c_kpis["n_collected"],
+            "kpis": c_kpis,
         }
     report = PublishedReport(
         run_id=run_id,

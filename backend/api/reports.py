@@ -17,17 +17,26 @@ class SummaryIn(BaseModel):
     text: str
 
 
+def _load(session: Session, run_id: int, draft: bool, compare: int | None = None):
+    """Published runs render their frozen snapshot; ?draft=true shows live numbers (review P3-4 #3)."""
+    try:
+        if compare is not None:
+            return reporting.build_bundle(session, run_id, compare_run_id=compare), False
+        return reporting.load_report(session, run_id, draft=draft)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="run not found")
+
+
 @router.get("/{run_id}")
 def get_report(
     run_id: int,
     compare: int | None = Query(default=None),
+    draft: bool = Query(default=False),
     session: Session = Depends(db),
 ) -> dict:
-    try:
-        bundle = reporting.build_bundle(session, run_id, compare_run_id=compare)
-    except ValueError:
-        raise HTTPException(status_code=404, detail="run not found")
+    bundle, published = _load(session, run_id, draft, compare)
     return {
+        "published": published,
         "run_id": bundle.run_id,
         "month": bundle.month,
         "generated_at": bundle.generated_at,
@@ -54,11 +63,8 @@ def put_summary(run_id: int, body: SummaryIn, session: Session = Depends(db)) ->
 
 
 @router.get("/{run_id}/pdf")
-def get_pdf(run_id: int, session: Session = Depends(db)) -> FastAPIResponse:
-    try:
-        bundle = reporting.build_bundle(session, run_id)
-    except ValueError:
-        raise HTTPException(status_code=404, detail="run not found")
+def get_pdf(run_id: int, draft: bool = Query(default=False), session: Session = Depends(db)) -> FastAPIResponse:
+    bundle, _ = _load(session, run_id, draft)
     data = reporting.render_pdf(bundle)
     return FastAPIResponse(
         content=data, media_type="application/pdf",
@@ -67,11 +73,8 @@ def get_pdf(run_id: int, session: Session = Depends(db)) -> FastAPIResponse:
 
 
 @router.get("/{run_id}/pptx")
-def get_pptx(run_id: int, session: Session = Depends(db)) -> FastAPIResponse:
-    try:
-        bundle = reporting.build_bundle(session, run_id)
-    except ValueError:
-        raise HTTPException(status_code=404, detail="run not found")
+def get_pptx(run_id: int, draft: bool = Query(default=False), session: Session = Depends(db)) -> FastAPIResponse:
+    bundle, _ = _load(session, run_id, draft)
     data = reporting.render_pptx(bundle)
     return FastAPIResponse(
         content=data,

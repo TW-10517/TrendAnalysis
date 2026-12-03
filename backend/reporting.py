@@ -23,7 +23,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from analysis import kpis as kpi_engine
-from backend.models import AnalysisRun, Run, Setting, SiteObservation
+from xml.sax.saxutils import escape
+
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+
+from backend.models import AnalysisRun, PublishedReport, Run, Setting, SiteObservation
+
+# Japanese text needs a CJK font in the PDF; HeiseiKakuGo-W5 ships with reportlab (review P3-4 #2).
+JP_FONT = "HeiseiKakuGo-W5"
+pdfmetrics.registerFont(UnicodeCIDFont(JP_FONT))
 
 
 # The 12 report items (REQ-F14). Keys are stable identifiers; titles are display names.
@@ -62,19 +71,24 @@ def build_bundle(session: Session, run_id: int, compare_run_id: int | None = Non
         f"rules {ar.rules_version} · dictionary {ar.dictionary_version} · "
         f"model {ar.model} · prompt {ar.prompt_version}" if ar else "(no analyser run)"
     )
-    rows = kpi_engine.collected(kpi_engine.dataset(session, run_id, ar.id if ar else None))
-    kpis = kpi_engine.kpis(rows)
+    # kpis() filters to collected group A/B answers itself; it needs not_shown rows for the
+    # AI Overview display rate (review P3-4 #5).
+    all_rows = kpi_engine.dataset(session, run_id, ar.id if ar else None)
+    rows = kpi_engine.collected(all_rows)
+    kpis = kpi_engine.kpis(all_rows)
     items: dict[str, Any] = {
         "cover": {"month": run.month, "run_id": run_id, "collector_modes": run.collector_modes or {}},
         "headline_kpis": {
-            "n": len(rows),
-            "galleria_mention_rate": kpis.get("galleria_mention_rate"),
-            "galleria_first_place_rate": kpis.get("galleria_first_place_rate"),
-            "own_group_mention_rate": kpis.get("own_group_mention_rate"),
-            "own_group_first_place_rate": kpis.get("own_group_first_place_rate"),
+            "n": kpis["n_collected"],  # collected group A/B answers, the KPI base
+            "mention_rate": kpis["mention_rate"],
+            "first_place_rate": kpis["first_place_rate"],
+            "own_group_mention_rate": kpis["own_group_mention_rate"],
+            "average_score": kpis["average_score"],
+            "gpu_reading_rate": kpis["gpu_reading_rate"],
+            "ai_overview_display_rate": kpis["ai_overview_display_rate"],
         },
-        "by_ai": kpi_engine.breakdown(rows, "ai_id"),
-        "brand_share": _brand_share(rows),
+        "by_ai": kpi_engine.breakdown(all_rows, "ai_id"),
+        "brand_share": kpis["share_of_voice"],
         "use_case_heatmap": _use_case_heatmap(rows),
         "top_urls": kpi_engine.top_urls(rows, limit=10),
         "citation_types": _citation_types(rows),
@@ -86,7 +100,11 @@ def build_bundle(session: Session, run_id: int, compare_run_id: int | None = Non
                      "Not collected / not shown are excluded from denominators.",
         },
     }
-    items["month_over_month"] = _compare(session, run_id, compare_run_id) if compare_run_id else {}
+    if compare_run_id is None:
+        prev = previous_run(session, run)
+        compare_run_id = prev.id if prev else None
+    items["month_over_month"] = (_compare(session, run_id, compare_run_id) if compare_run_id
+                                 else {"baseline": True, "note": "First month: baseline, nothing to compare"})
     summary = _get_summary(session, run_id)
     return ReportBundle(
         run_id=run_id, month=run.month,
@@ -150,7 +168,7 @@ def _site_actions(session: Session, run_id: int) -> list[dict]:
 
 def _risks(rows: list[dict], kpis: dict) -> list[str]:
     out: list[str] = []
-    if kpis.get("galleria_mention_rate", {}).get("n", 0) < 10:
+    if kpis.get("n_collected", 0) < 10:
         out.append("Small sample: fewer than 10 collected answers")
     needs_review = sum(1 for r in rows if r.get("needs_review"))
     if needs_review:
@@ -161,13 +179,46 @@ def _risks(rows: list[dict], kpis: dict) -> list[str]:
     return out
 
 
+def previous_run(session: Session, run: Run) -> Run | None:
+    """The latest earlier month that has been collected or imported."""
+    return session.scalar(select(Run).where(Run.month < run.month, Run.status != "collecting")
+                          .order_by(Run.month.desc(), Run.id.desc()))
+
+
 def _compare(session: Session, run_id: int, compare_run_id: int) -> dict:
-    ar_a = kpi_engine.latest_analysis(session, run_id)
-    ar_b = kpi_engine.latest_analysis(session, compare_run_id)
-    a = kpi_engine.collected(kpi_engine.dataset(session, run_id, ar_a.id if ar_a else None))
-    b = kpi_engine.collected(kpi_engine.dataset(session, compare_run_id, ar_b.id if ar_b else None))
-    return {"base": kpi_engine.kpis(a), "compare": kpi_engine.kpis(b),
-            "diff": kpi_engine.compare(kpi_engine.kpis(a), kpi_engine.kpis(b))}
+    """Current month vs an earlier month; change = current − previous (review P3-4 #11)."""
+    ar_cur = kpi_engine.latest_analysis(session, run_id)
+    ar_prev = kpi_engine.latest_analysis(session, compare_run_id)
+    cur = kpi_engine.kpis(kpi_engine.dataset(session, run_id, ar_cur.id if ar_cur else None))
+    prev = kpi_engine.kpis(kpi_engine.dataset(session, compare_run_id, ar_prev.id if ar_prev else None))
+    prev_run = session.get(Run, compare_run_id)
+    return {"previous_run_id": compare_run_id, "previous_month": prev_run.month if prev_run else "",
+            "current": cur, "previous": prev, "diff": kpi_engine.compare(prev, cur)}
+
+
+def bundle_to_dict(b: ReportBundle) -> dict:
+    return {"run_id": b.run_id, "month": b.month, "generated_at": b.generated_at, "analyser": b.analyser,
+            "summary": b.summary, "items": b.items}
+
+
+def bundle_from_dict(d: dict) -> ReportBundle:
+    return ReportBundle(run_id=d["run_id"], month=d["month"], generated_at=d["generated_at"],
+                        analyser=d["analyser"], items=d["items"], summary=d.get("summary", ""))
+
+
+def latest_published(session: Session, run_id: int) -> PublishedReport | None:
+    return session.scalar(select(PublishedReport).where(PublishedReport.run_id == run_id)
+                          .order_by(PublishedReport.id.desc()))
+
+
+def load_report(session: Session, run_id: int, draft: bool = False) -> tuple[ReportBundle, bool]:
+    """The published (frozen) report if there is one, else a live draft (review P3-4 #3).
+    Returns (bundle, is_published)."""
+    if not draft:
+        pub = latest_published(session, run_id)
+        if pub is not None and "report" in (pub.payload or {}):
+            return bundle_from_dict(pub.payload["report"]), True
+    return build_bundle(session, run_id), False
 
 
 # Executive summary -------------------------------------------------------------
@@ -202,8 +253,8 @@ def draft_summary_from_numbers(bundle: ReportBundle) -> str:
     """
     k = bundle.items["headline_kpis"]
     n = k["n"]
-    gmr = (k.get("galleria_mention_rate") or {}).get("value")
-    gfpr = (k.get("galleria_first_place_rate") or {}).get("value")
+    gmr = (k.get("mention_rate") or {}).get("value")
+    gfpr = (k.get("first_place_rate") or {}).get("value")
     omr = (k.get("own_group_mention_rate") or {}).get("value")
     lines = [
         f"{bundle.month} の調査では {n} 件の回答を取得しました。",
@@ -228,22 +279,25 @@ def render_pdf(bundle: ReportBundle) -> bytes:
                             leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=18 * mm, bottomMargin=18 * mm)
     styles = getSampleStyleSheet()
+    for name in ("Heading2", "BodyText"):
+        styles[name].fontName = JP_FONT
+        styles[name].wordWrap = "CJK"
     story: list = []
     for key, title in REPORT_ITEMS:
-        story.append(Paragraph(title, styles["Heading2"]))
+        story.append(Paragraph(escape(title), styles["Heading2"]))
         story.append(Spacer(1, 6))
         if key == "cover":
             story.append(Paragraph(
-                f"月: {bundle.month} · Run: {bundle.run_id} · 生成: {bundle.generated_at}",
+                escape(f"月: {bundle.month} · Run: {bundle.run_id} · 生成: {bundle.generated_at}"),
                 styles["BodyText"],
             ))
         elif key == "summary":
             text = bundle.summary or draft_summary_from_numbers(bundle)
             for line in text.splitlines() or [""]:
-                story.append(Paragraph(line, styles["BodyText"]))
+                story.append(Paragraph(escape(line), styles["BodyText"]))  # user text, not markup
         else:
             data = bundle.items.get(key, {})
-            story.append(Paragraph(_format_item(data), styles["BodyText"]))
+            story.append(Paragraph(escape(_format_item(data)).replace("\n", "<br/>"), styles["BodyText"]))
         story.append(Spacer(1, 12))
     doc.build(story)
     return buf.getvalue()

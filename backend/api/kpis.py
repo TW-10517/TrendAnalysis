@@ -38,11 +38,11 @@ def get_kpis(
     session: Session = Depends(db),
 ) -> dict:
     rows = _rows(session, f)
-    ok = kpi_engine.collected(rows)
+    k = kpi_engine.kpis(rows)  # filters to collected A/B answers itself (review P3-4 #5)
     return {
         "n_rows": len(rows),
-        "n_collected": len(ok),
-        "kpis": kpi_engine.kpis(ok),
+        "n_collected": k["n_collected"],
+        "kpis": k,
     }
 
 
@@ -59,12 +59,13 @@ def compare(
     other = Filters(months=[f.compare_month], ai_ids=f.ai_ids, groups=f.groups,
                     question_ids=f.question_ids, brands=f.brands,
                     interpretation=f.interpretation, collector_modes=f.collector_modes)
-    base_rows = kpi_engine.collected(_rows(session, base))
-    other_rows = kpi_engine.collected(_rows(session, other))
+    current = kpi_engine.kpis(_rows(session, base))
+    earlier = kpi_engine.kpis(_rows(session, other))
+    # change = selected months − compare_month (review P3-4 #11)
     return {
-        "base": {"months": f.months, "kpis": kpi_engine.kpis(base_rows), "n": len(base_rows)},
-        "compare": {"months": [f.compare_month], "kpis": kpi_engine.kpis(other_rows), "n": len(other_rows)},
-        "diff": kpi_engine.compare(kpi_engine.kpis(base_rows), kpi_engine.kpis(other_rows)),
+        "base": {"months": f.months, "kpis": current, "n": current["n_collected"]},
+        "compare": {"months": [f.compare_month], "kpis": earlier, "n": earlier["n_collected"]},
+        "diff": kpi_engine.compare(earlier, current),
     }
 
 
@@ -76,5 +77,5 @@ def breakdown(
 ) -> dict:
     if by not in ("ai_id", "question_id", "group"):
         raise HTTPException(status_code=400, detail="by must be ai_id, question_id or group")
-    rows = kpi_engine.collected(_rows(session, f))
+    rows = _rows(session, f)
     return {"by": by, "breakdown": kpi_engine.breakdown(rows, by)}
