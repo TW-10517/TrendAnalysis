@@ -1,6 +1,8 @@
 """KPI endpoints (T-014 → T-019 Overview, T-023 Heatmap, T-025 Compare, T-026 Competitors)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -25,6 +27,10 @@ def _rows(session: Session, f: Filters) -> list[dict]:
             groups=f.groups or None,
             question_ids=f.question_ids or None,
         ))
+    if f.tags:
+        rows = [r for r in rows if set(f.tags) & set(r["tags"])]
+    if f.collector_modes:
+        rows = [r for r in rows if r["collector_mode"] in f.collector_modes]
     if f.brands:
         rows = [r for r in rows if any(b in f.brands for b in r["brands"])]
     if f.interpretation:
@@ -53,14 +59,17 @@ def compare(
 ) -> dict:
     if not f.months or not f.compare_month:
         raise HTTPException(status_code=400, detail="months and compare_month are required")
-    base = Filters(months=f.months, ai_ids=f.ai_ids, groups=f.groups,
-                   question_ids=f.question_ids, brands=f.brands,
-                   interpretation=f.interpretation, collector_modes=f.collector_modes)
-    other = Filters(months=[f.compare_month], ai_ids=f.ai_ids, groups=f.groups,
-                    question_ids=f.question_ids, brands=f.brands,
-                    interpretation=f.interpretation, collector_modes=f.collector_modes)
-    current = kpi_engine.kpis(_rows(session, base))
-    earlier = kpi_engine.kpis(_rows(session, other))
+    # each side covers only its own months: compare_month must not leak into run_ids()
+    base = replace(f, compare_month=None)
+    other = replace(f, months=[f.compare_month], compare_month=None)
+    cur_rows, prev_rows = _rows(session, base), _rows(session, other)
+    if f.comparable_only:  # only questions asked with the same wording in both periods (REQ-F3)
+        both = kpi_engine.comparable_only(cur_rows + prev_rows)
+        keep = {r["response_id"] for r in both}
+        cur_rows = [r for r in cur_rows if r["response_id"] in keep]
+        prev_rows = [r for r in prev_rows if r["response_id"] in keep]
+    current = kpi_engine.kpis(cur_rows)
+    earlier = kpi_engine.kpis(prev_rows)
     # change = selected months − compare_month (review P3-4 #11)
     return {
         "base": {"months": f.months, "kpis": current, "n": current["n_collected"]},

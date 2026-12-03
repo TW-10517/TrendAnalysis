@@ -16,8 +16,8 @@ one export from another.
 from __future__ import annotations
 
 import csv
-import re
 import io
+import re
 import zipfile
 from datetime import datetime, timezone
 from typing import Any
@@ -29,6 +29,7 @@ from openpyxl.utils import get_column_letter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from analysis import kpis as kpi_engine
 from backend.models import (
     AnalysisRun,
     BrandMention,
@@ -41,8 +42,6 @@ from backend.models import (
     Site,
     SiteObservation,
 )
-
-from analysis import kpis as kpi_engine
 
 from .deps import db
 from .filters import Filters, apply_to_citations, apply_to_responses, apply_to_site_observations, common_filters
@@ -240,19 +239,21 @@ def to_xlsx(sheet_name: str, columns: list[str], rows: list[dict[str, Any]]) -> 
     return out.getvalue()
 
 
-def _tag(values) -> str:
+UNSAFE_FILENAME_CHARS = re.compile(r"[^A-Za-z0-9-]")
+
+
+def _tag(values: list[str]) -> str:
     """Only plain ASCII letters, digits and '-' reach the file name (review P3-4 #9)."""
-    return "-".join(re.sub(r"[^A-Za-z0-9-]", "", str(v)) for v in values if re.sub(r"[^A-Za-z0-9-]", "", str(v)))
+    cleaned = (UNSAFE_FILENAME_CHARS.sub("", str(v)) for v in values)
+    return "-".join(c for c in cleaned if c)
 
 
 def _filename(stem: str, f: Filters, ext: str) -> str:
     tags = []
-    if f.months and _tag(f.months):
-        tags.append(_tag(f.months))
-    if f.ai_ids and _tag(f.ai_ids):
-        tags.append("ai-" + _tag(f.ai_ids))
-    if f.groups and _tag(f.groups):
-        tags.append("g-" + _tag(f.groups))
+    for prefix, values in (("", f.months), ("ai-", f.ai_ids), ("g-", f.groups)):
+        tag = _tag(values or [])
+        if tag:
+            tags.append(prefix + tag)
     suffix = ("_" + "_".join(tags)) if tags else ""
     return f"{stem}{suffix}.{ext}"
 

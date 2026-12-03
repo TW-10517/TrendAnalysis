@@ -177,3 +177,40 @@ def test_review7_everyday_words_are_not_brands(text, brand):
 ])
 def test_review7_real_brand_mentions_still_found(text, brand):
     assert brand in _scores(text)
+
+
+def test_review13_official_categories_only_from_domains():
+    from analysis.site_survey import categorise
+    own_only = categorise("review-blog.example", "<h2>GALLERIA XA7C</h2>", {"GALLERIA": 1}, [], {}, {"GALLERIA"}, {"DAIV"})
+    comp_only = categorise("review-blog.example", "<h2>DAIV</h2>", {"マウスコンピューター": 1}, [], {},
+                           {"GALLERIA"}, {"マウスコンピューター"})
+    assert own_only[0] == comp_only[0] == "needs_checking"
+    assert categorise("dospara.co.jp", "", {}, [], {"dospara.co.jp": ("own", "own_official")}, set(), set())[0] == "own_official"
+
+
+def test_review8_kpi_filters_and_comparable_only(app_with_runs):
+    client, ids = app_with_runs
+    base = client.get("/api/kpis", params={"months": "2026-11"}).json()["n_rows"]
+    assert client.get("/api/kpis", params={"months": "2026-11", "tag": "image_generation"}).json()["n_rows"] == 1
+    assert client.get("/api/kpis", params={"months": "2026-11", "collector_mode": "assisted"}).json()["n_rows"] == 0
+    assert client.get("/api/kpis", params={"months": "2026-11", "collector_mode": "agent"}).json()["n_rows"] == base
+    # change Q08's wording between the months: comparable_only drops Q08 from the comparison
+    from backend.models import QuestionVersion
+    with client.app.state.sessions() as s:
+        s.add(QuestionVersion(question_id="Q08", version=2, text="画像生成AIに向くPCは？", change_reason="test"))
+        s.commit()
+    # December responses still point at v1 in this fixture, so re-point by importing again under v2
+    from backend.importer import import_run
+    from backend.november import convert
+    from pathlib import Path
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "jan"
+        convert(Path(__file__).parent / "fixtures/nov/results.csv", Path(__file__).parent / "fixtures/nov/citations.csv", out, "2027-01")
+        with client.app.state.sessions() as s:
+            import_run(out, s, runs_dir=Path(d) / "runs")
+            s.commit()
+    all_q = client.get("/api/kpis/compare", params={"months": "2027-01", "compare_month": "2026-11"}).json()
+    comp = client.get("/api/kpis/compare", params={"months": "2027-01", "compare_month": "2026-11",
+                                                   "comparable_only": "true"}).json()
+    assert comp["base"]["n"] < all_q["base"]["n"] or comp["compare"]["n"] < all_q["compare"]["n"]

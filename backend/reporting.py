@@ -11,23 +11,21 @@ import io
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
+from xml.sax.saxutils import escape
 
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from reportlab.lib import colors
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from analysis import kpis as kpi_engine
-from xml.sax.saxutils import escape
-
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-
 from backend.models import AnalysisRun, PublishedReport, Run, Setting, SiteObservation
 
 # Japanese text needs a CJK font in the PDF; HeiseiKakuGo-W5 ships with reportlab (review P3-4 #2).
@@ -113,18 +111,6 @@ def build_bundle(session: Session, run_id: int, compare_run_id: int | None = Non
         items=items,
         summary=summary,
     )
-
-
-def _brand_share(rows: list[dict]) -> list[dict]:
-    """Rate at which each brand appears across collected answers."""
-    from collections import Counter
-    counts = Counter()
-    for r in rows:
-        for brand in r["brands"]:
-            counts[brand] += 1
-    n = max(1, len(rows))
-    return [{"brand": b, "n": c, "rate": c / n}
-            for b, c in counts.most_common()]
 
 
 def _use_case_heatmap(rows: list[dict]) -> dict:

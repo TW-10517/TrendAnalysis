@@ -9,9 +9,9 @@ A task is DONE only when its acceptance criteria are verified.
 | --- | --- |
 | BACKLOG | 15 |
 | READY | 1 |
-| IN PROGRESS | 0 |
-| CODE COMPLETE | 7 |
-| TESTING | 6 |
+| IN PROGRESS | 1 |
+| CODE COMPLETE | 3 |
+| TESTING | 9 |
 | VERIFIED | 2 |
 | DONE | 0 |
 | BLOCKED | 1 |
@@ -33,10 +33,10 @@ A task is DONE only when its acceptance criteria are verified.
 | T-011 | KPI engine | E3 Analysis | P1 | T-009 | TESTING |
 | T-012 | Re-label November baseline | E3 Analysis | P1 | T-011 | BACKLOG |
 | T-013 | Cited-site survey | E3 Analysis | P1 | T-009 | TESTING |
-| T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | CODE COMPLETE |
-| T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | CODE COMPLETE |
-| T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | CODE COMPLETE |
-| T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | CODE COMPLETE |
+| T-014 | API endpoints and filters | E4 API and export | P1 | T-011, T-013 | TESTING |
+| T-015 | Corrections and published snapshots | E4 API and export | P1 | T-014 | TESTING |
+| T-016 | Table, CSV, Excel and ZIP export | E4 API and export | P1 | T-014 | TESTING |
+| T-017 | PDF and PPTX monthly report | E4 API and export | P2 | T-015 | IN PROGRESS |
 | T-018 | Frontend shell from the mockup | E5 Frontend | P1 | T-001 | BACKLOG |
 | T-019 | Overview screen | E5 Frontend | P1 | T-014, T-018 | BACKLOG |
 | T-020 | Run survey screen | E5 Frontend | P1 | T-007, T-018 | BACKLOG |
@@ -263,8 +263,8 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F12
 - **Priority:** P1
 - **Depends on:** T-011, T-013
-- **Status:** CODE COMPLETE
-- **Test status:** 2026-12-02 (session 2): 24 new tests pass in tests/test_p4_api.py covering /api/runs, /api/questions, /api/responses (with and without each filter), /api/citations/{top,types}, /api/kpis (+ compare), /api/sites, /api/settings/{brands,domains,ai-targets}.
+- **Status:** TESTING
+- **Test status:** 2026-12-03: P3-4 review fixes verified by regression tests (179 pass)
 - **Expected outcome:** One endpoint group per screen, all with the same filter parameters.
 - **Acceptance criteria:**
   - [x] Filters: months, compare month, AI, group, question/tag, brand, interpretation, citation type, site category, collector mode, comparable-only (`backend/api/filters.py :: Filters` + `common_filters`; `comparable_only` plumbed but not yet applied — no cross-run comparison data on this PC. Call that out before verification)
@@ -277,8 +277,8 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F9, REQ-F10
 - **Priority:** P1
 - **Depends on:** T-014
-- **Status:** CODE COMPLETE
-- **Test status:** 2026-12-02 (session 2): 9 tests in tests/test_p4_corrections.py pass: create/list override, field whitelist, unknown-response rejection, idempotent replace on same (key, field), survival across a new AnalysisRun, publish freezes a snapshot that a later override cannot mutate, publish without an analysis run 400s, publish on unknown run 404s.
+- **Status:** TESTING
+- **Test status:** 2026-12-03: P3-4 review fixes verified by regression tests (179 pass)
 - **Expected outcome:** Human corrections that survive re-labelling; frozen published reports.
 - **Acceptance criteria:**
   - [x] Overrides keyed by natural keys; a re-label keeps them applied (tested)
@@ -291,8 +291,8 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F13
 - **Priority:** P1
 - **Depends on:** T-014
-- **Status:** CODE COMPLETE
-- **Test status:** 2026-12-02 (session 2): 9 tests in tests/test_p4_exports.py pass: UTF-8 BOM + QUOTE_ALL CSV (multi-line + Japanese + embedded quotes survive), CSV/XLSX for every table, 32,767-char XLSX truncation with a marker, filter plumbing (ai/group/month) and filter tags in filenames, monthly ZIP bundle with the README recording analyser model and collector modes, 404 on unknown run.
+- **Status:** TESTING
+- **Test status:** 2026-12-03: P3-4 review fixes verified by regression tests (179 pass)
 - **Expected outcome:** Export of any table and the raw data in the spec's layouts.
 - **Acceptance criteria:**
   - [x] CSV as UTF-8 with BOM, fields quoted so line breaks stay in one cell; opens correctly in Excel with Japanese text
@@ -307,14 +307,14 @@ A task is DONE only when its acceptance criteria are verified.
 - **Requirements:** REQ-F14
 - **Priority:** P2
 - **Depends on:** T-015
-- **Status:** CODE COMPLETE
-- **Test status:** 2026-12-02 (session 2): 9 tests in tests/test_p4_reports.py pass: 12 items present in bundle, draft summary derived from numbers only, summary PUT round-trips, PDF has %PDF- magic + attachment header + filename, PPTX re-opens through python-pptx with exactly 12 slides and is a valid OOXML zip, edited summary appears in both renders, 404 on unknown run.
+- **Status:** IN PROGRESS
+- **Test status:** 2026-12-03: headline KPIs, Japanese PDF, frozen published report, compare direction fixed and tested
 - **Expected outcome:** Monthly report with the 12 checklist items, from the published snapshot.
 - **Acceptance criteria:**
   - [x] All 12 report items present
   - [x] PDF and PPTX (python-pptx) generated on the server (reportlab for PDF, python-pptx for PPTX)
   - [x] Executive summary drafted by the local LLM from numbers only and editable before publishing (`draft_summary_from_numbers` reads only KPI fields so the answer text never leaks into the summary; LLM augmentation can replace the formatter here when `analysis/llm` is wired in)
-- **Approach / notes:** backend/reporting.py assembles the bundle (12 items) and renders; backend/api/reports.py exposes GET /{id}, POST /{id}/summary/draft, PUT /{id}/summary, GET /{id}/pdf, GET /{id}/pptx. Summary is stored in the Setting table under key `report:{run_id}:summary` so it survives across requests but is not append-only. Also pulls `analysis/kpis.top_urls` (import now exercised in production, previously only in tests).
+- **Approach / notes:** Open: BUG-029 report contents vs spec (AI x question heatmap, quoted risks, reasons, next actions with data, run log, spec-match KPI).
 
 ### T-018 · Frontend shell from the mockup
 - **Epic:** E5 Frontend

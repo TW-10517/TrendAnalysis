@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from analysis import kpis as kpi_engine
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from analysis import kpis as kpi_engine
 from backend.models import Override, Response
 
 from .deps import db
@@ -22,9 +22,7 @@ from .deps import db
 router = APIRouter(tags=["overrides"])
 
 # What a correction may change. Every field here is read by analysis/kpis.
-ALLOWED_RESPONSE_FIELDS = {
-    "interpretation", "galleria_score", "own_group_score", "sentiment",
-}
+ALLOWED_RESPONSE_FIELDS = set(kpi_engine.OVERRIDE_FIELDS)
 
 
 class OverrideIn(BaseModel):

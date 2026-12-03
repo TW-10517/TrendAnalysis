@@ -194,13 +194,9 @@ def categorise(
     if affiliate_networks or has_pr_label(html):
         nets = ", ".join(affiliate_networks) or "PR label"
         return "affiliate", f"Affiliate markers found: {nets}"
-    named_own = [b for b in ranks if b in own_brands]
-    named_comp = [b for b in ranks if b in competitor_brands]
-    if named_own and not named_comp:
-        return "own_official", "Page only names own-group brands"
-    if named_comp and not named_own:
-        return "competitor_official", "Page only names a competitor brand"
-    return "needs_checking", "No rule matched; needs human review"
+    # "Official" categories come only from the domain list: a review blog that names one brand
+    # is not that brand's site (review P3-4 #13). Everything else is for a person to decide.
+    return "needs_checking", "No domain rule or affiliate markers; needs human review"
 
 
 def contribution(

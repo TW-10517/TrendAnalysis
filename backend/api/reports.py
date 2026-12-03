@@ -17,7 +17,9 @@ class SummaryIn(BaseModel):
     text: str
 
 
-def _load(session: Session, run_id: int, draft: bool, compare: int | None = None):
+def _load(
+    session: Session, run_id: int, draft: bool, compare: int | None = None,
+) -> tuple[reporting.ReportBundle, bool]:
     """Published runs render their frozen snapshot; ?draft=true shows live numbers (review P3-4 #3)."""
     try:
         if compare is not None:

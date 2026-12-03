@@ -109,6 +109,15 @@ def dataset(session: Session, run_id: int, analysis_run_id: int | None = None, a
         for c in session.scalars(select(Citation).where(Citation.response_id.in_(ids))):
             cites[c.response_id].append(c)
     ov = _overrides(session)
+    # wording identity for 'comparable only': minor fixes keep the previous wording's number
+    major: dict[int, int] = {}
+    for q_id in {ques.id for _, _, ques in rows}:
+        n = 0
+        for v in session.scalars(select(QuestionVersion).where(QuestionVersion.question_id == q_id)
+                                 .order_by(QuestionVersion.version)):
+            if not (v.minor and n):
+                n += 1
+            major[v.id] = n
     out = []
     for resp, qv, ques in rows:
         if ai_ids and resp.ai_id not in ai_ids:
@@ -118,10 +127,11 @@ def dataset(session: Session, run_id: int, analysis_run_id: int | None = None, a
         if question_ids and ques.id not in question_ids:
             continue
         lab = labels.get(resp.id)
-        key = f"response:{resp.id}"
         row = {
             "response_id": resp.id, "ai_id": resp.ai_id, "question_id": ques.id, "group": ques.group,
-            "question_version": qv.version, "minor": qv.minor, "attempt": resp.attempt, "status": resp.status,
+            "question_version": qv.version, "minor": qv.minor, "wording": major.get(qv.id, qv.version),
+            "tags": ques.tags or [], "collector_mode": resp.collector_mode,
+            "attempt": resp.attempt, "status": resp.status,
             "interpretation": lab.interpretation if lab else None,
             "galleria_score": lab.galleria_score if lab else 0,
             "own_group_score": lab.own_group_score if lab else 0,
@@ -136,6 +146,15 @@ def dataset(session: Session, run_id: int, analysis_run_id: int | None = None, a
         }
         out.append(apply_overrides(row, resp.id, ov))
     return out
+
+
+def comparable_only(rows: list[dict]) -> list[dict]:
+    """Drop questions whose wording changed between the rows' months (minor fixes still count
+    as the same wording). REQ-F3."""
+    seen: dict[str, set] = defaultdict(set)
+    for r in rows:
+        seen[r["question_id"]].add(r["wording"])
+    return [r for r in rows if len(seen[r["question_id"]]) == 1]
 
 
 def collected(rows):
