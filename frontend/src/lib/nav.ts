@@ -9,9 +9,8 @@ export const NAV: NavGroup[] = [
       { to: "/heatmap", label: "Heatmap" },
       { to: "/responses", label: "Responses" },
       { to: "/citations", label: "Citations" },
-      { to: "/sites", label: "Site actions" },
+      { to: "/sites", label: "Site to-do" },
       { to: "/compare", label: "Compare months" },
-      { to: "/competitors", label: "Competitors" },
     ],
   },
   {

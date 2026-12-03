@@ -1,4 +1,5 @@
 import clsx from "clsx"
+import { useState } from "react"
 import { useFilters } from "../hooks/useFilters"
 import { useApi } from "../hooks/useApi"
 import { fetchKpis, fetchBreakdown, fetchTopUrls, type Rate, type Kpis } from "../lib/api"
@@ -38,7 +39,7 @@ export function Overview() {
           <BreakdownBars breakdown={byAi.data?.breakdown ?? {}} />
         </ChartCard>
         <ChartCard title="Brand share of voice">
-          <BrandShare share={k?.share_of_voice ?? []} />
+          <BrandShare share={k?.share_of_voice ?? []} byAi={byAi.data?.breakdown ?? {}} />
         </ChartCard>
       </div>
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
@@ -135,12 +136,27 @@ function Bar({
   )
 }
 
-function BrandShare({ share }: { share: Kpis["share_of_voice"] }) {
-  const top = share.slice(0, 8)
-  if (top.length === 0) return <Empty text="No brand mentions yet" />
+const OWN_GROUP_BRANDS = new Set(["GALLERIA", "ガレリア", "Dospara", "ドスパラ", "raytrek", "レイトレック"])
+
+function BrandShare({ share, byAi }: { share: Kpis["share_of_voice"]; byAi: Record<string, Kpis> }) {
+  const [hideOwn, setHideOwn] = useState(false)
+  const [showMatrix, setShowMatrix] = useState(false)
+  const filtered = hideOwn ? share.filter((b) => !OWN_GROUP_BRANDS.has(b.brand)) : share
+  const top = filtered.slice(0, 8)
+  if (share.length === 0) return <Empty text="No brand mentions yet" />
   return (
-    <div data-testid="brand-share" className="space-y-2">
-      {top.map((b) => (
+    <div data-testid="brand-share" className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--color-ink-3)]">
+        <label className="flex items-center gap-1.5">
+          <input type="checkbox" data-testid="hide-own" checked={hideOwn} onChange={(e) => setHideOwn(e.target.checked)} />
+          Hide own-group (GALLERIA / Dospara / raytrek)
+        </label>
+        <button type="button" data-testid="toggle-matrix" onClick={() => setShowMatrix((v) => !v)}
+          className="ml-auto rounded-md border border-[var(--color-line)] px-2 py-0.5 hover:bg-[var(--color-page)]">
+          {showMatrix ? "Hide per-AI matrix" : "Show per-AI matrix"}
+        </button>
+      </div>
+      {top.length === 0 ? <Empty text="No brands match the current filter" /> : top.map((b) => (
         <div key={b.brand} className="grid grid-cols-[8rem_1fr_3.5rem] items-center gap-3">
           <div className="truncate text-[12px] text-[var(--color-ink-2)]" title={b.brand}>
             {b.brand}
@@ -162,6 +178,41 @@ function BrandShare({ share }: { share: Kpis["share_of_voice"] }) {
           </div>
         </div>
       ))}
+      {showMatrix && <PerAiMatrix brands={top.map((b) => b.brand)} byAi={byAi} />}
+    </div>
+  )
+}
+
+function PerAiMatrix({ brands, byAi }: { brands: string[]; byAi: Record<string, Kpis> }) {
+  const ais = ["A1", "A3", "A3b", "A4"]
+  return (
+    <div data-testid="per-ai-matrix" className="mt-2 overflow-x-auto rounded-md border border-[var(--color-line)]">
+      <table className="min-w-full text-[11px]">
+        <thead>
+          <tr>
+            <th className="px-2 py-1 text-left text-[var(--color-ink-3)]">Brand</th>
+            {ais.map((a) => <th key={a} className="px-2 py-1 text-right text-[var(--color-ink-3)]">{AI_LABELS[a] ?? a}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {brands.map((brand) => (
+            <tr key={brand} data-testid={`matrix-${brand}`} className="border-t border-[var(--color-line)]">
+              <td className="px-2 py-1">{brand}</td>
+              {ais.map((a) => {
+                const row = byAi[a]?.share_of_voice?.find((s) => s.brand === brand)
+                return (
+                  <td key={a} className="px-2 py-1 text-right tabular"
+                    style={row && row.share > 0 ? {
+                      background: `color-mix(in srgb, var(--color-accent) ${Math.round(Math.min(row.share, 1) * 60)}%, transparent)`
+                    } : undefined}>
+                    {row && row.answers > 0 ? `${(row.share * 100).toFixed(0)}% · ${row.answers}` : "—"}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }

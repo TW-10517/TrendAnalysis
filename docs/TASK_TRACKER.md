@@ -45,7 +45,7 @@ A task is DONE only when its acceptance criteria are verified.
 | T-023 | Heatmap screen | E5 Frontend | P2 | T-014, T-018 | CODE COMPLETE |
 | T-024 | Citations and Site actions screens | E5 Frontend | P1 | T-013, T-018 | CODE COMPLETE |
 | T-025 | Compare months screen | E5 Frontend | P1 | T-011, T-018 | CODE COMPLETE |
-| T-026 | Competitors screen | E5 Frontend | P2 | T-014, T-018 | CODE COMPLETE |
+| T-026 | Competitors (folded into Overview) | E5 Frontend | P2 | T-014, T-018 | CODE COMPLETE |
 | T-027 | Reports screen | E5 Frontend | P2 | T-017, T-018 | CODE COMPLETE |
 | T-028 | Settings screen | E5 Frontend | P1 | T-018 | CODE COMPLETE |
 | T-029 | First test run on all AIs | E6 Verification | P1 | T-007, T-020 | BACKLOG |
@@ -454,7 +454,7 @@ A task is DONE only when its acceptance criteria are verified.
   - [x] Comparable-only filter (plumbed through the shared FilterBar via `filters.comparableOnly` → `?comparable_only=true`)
 - **Approach / notes:** Pure frontend task — the backend already had `/kpis/compare` (T-014 / T-011), `/kpis/breakdown`, `/runs`, and the `/citations/diff` endpoint added for T-024. `pages/Compare.tsx` reads the base month from the shared FilterBar and lets the user type the compare month on-page (not in the bar, since the bar is single-month). It fires four fetches when both months are set — compare, two breakdowns, URL diff — and derives method-change and missing-AI markers on the client. Notable rows show their Fisher p-value in a red pill; change cells are coloured by sign. Movers are sorted by absolute mention-rate change so the biggest shifts are at the top.
 
-### T-026 · Competitors screen
+### T-026 · Competitors (folded into Overview)
 - **Epic:** E5 Frontend
 - **Requirements:** REQ-F12
 - **Priority:** P2
@@ -464,7 +464,7 @@ A task is DONE only when its acceptance criteria are verified.
 - **Expected outcome:** Share of voice and reasons.
 - **Acceptance criteria:**
   - [x] Share bars (top-N, hide-own toggle) + per-AI matrix. Trend and reasons-per-brand deferred: trend needs multi-month `/kpis` fan-out and the November CSVs (T-003); reasons are qualitative and live on Responses with the C-group tag.
-- **Approach / notes:** `pages/Competitors.tsx` — two fetches on filter change: `/api/kpis` for the overall share-of-voice list, `/api/kpis/breakdown?by=ai_id` for the per-AI share. Default hides own-group brands (GALLERIA, ガレリア, Dospara, ドスパラ, raytrek, レイトレック) via a client-side filter so the display focuses on competitors; a checkbox restores them. Top-N selector (10/15/25/50) caps the list. Per-AI matrix renders only the currently shown brands, looking up each brand in `breakdown[ai].share_of_voice`; empty cells show `—`, filled cells shade by share.
+- **Approach / notes:** 2026-12-03 — removed the standalone screen and folded the useful parts into the existing Overview "Brand share of voice" card (user feedback: too many sidebar tabs with overlap). Overview now carries a `hide-own` checkbox (filters out GALLERIA / ガレリア / Dospara / ドスパラ / raytrek / レイトレック from the top bars) and a `Show per-AI matrix` toggle that expands a brand × AI table with share-shaded cells. Dropped: top-N selector (not valuable enough), the dedicated `/competitors` route and nav item, pages/Competitors.tsx.
 
 ### T-027 · Reports screen
 - **Epic:** E5 Frontend

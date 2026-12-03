@@ -102,6 +102,27 @@ describe("Overview", () => {
       expect(share.textContent).toMatch(/FRONTIER/)
     })
 
+    test("brand share hide-own filter drops GALLERIA from the bars", async () => {
+      const { fireEvent } = await import("@testing-library/react")
+      renderOverview()
+      await waitFor(() => expect(screen.getByTestId("brand-share")).toBeTruthy())
+      // GALLERIA bar is a div with title="GALLERIA"; the checkbox label also mentions
+      // GALLERIA, so match on the bar anchor, not on card textContent.
+      expect(screen.getByTestId("brand-share").querySelector('[title="GALLERIA"]')).not.toBeNull()
+      fireEvent.click(screen.getByTestId("hide-own"))
+      expect(screen.getByTestId("brand-share").querySelector('[title="GALLERIA"]')).toBeNull()
+      expect(screen.getByTestId("brand-share").querySelector('[title="FRONTIER"]')).not.toBeNull()
+    })
+
+    test("per-AI matrix button expands a brand × AI table", async () => {
+      const { fireEvent } = await import("@testing-library/react")
+      renderOverview()
+      await waitFor(() => expect(screen.getByTestId("brand-share")).toBeTruthy())
+      expect(screen.queryByTestId("per-ai-matrix")).toBeNull()
+      fireEvent.click(screen.getByTestId("toggle-matrix"))
+      await waitFor(() => expect(screen.getByTestId("per-ai-matrix")).toBeTruthy())
+    })
+
     test("picks up Dospara citations and shows the top URLs table", async () => {
       renderOverview()
       await waitFor(() => expect(screen.getByTestId("dospara-cites")).toBeTruthy())

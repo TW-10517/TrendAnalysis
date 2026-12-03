@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor, cleanup, within } from "@testing-li
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { Layout } from "../components/Layout"
 import { Heatmap } from "../pages/Heatmap"
-import { Competitors } from "../pages/Competitors"
 
 const QUESTIONS = [
   { id: "Q01", group: "A", display_order: 1, text: "ゲーミングPCのおすすめ", active: true, tags: [], version: 1, versions: 1 },
@@ -26,13 +25,12 @@ function mock(impl: (url: string) => Promise<Response>) {
   globalThis.fetch = vi.fn(async (input) => impl(String(input))) as typeof fetch
 }
 
-function renderAt(path: "heatmap" | "competitors") {
+function renderAt(path: "heatmap") {
   return render(
     <MemoryRouter initialEntries={[`/${path}`]}>
       <Routes>
         <Route element={<Layout />}>
           <Route path="heatmap" element={<Heatmap />} />
-          <Route path="competitors" element={<Competitors />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -92,51 +90,3 @@ describe("Heatmap screen", () => {
   })
 })
 
-describe("Competitors screen", () => {
-  const originalFetch = globalThis.fetch
-  afterEach(() => { cleanup(); globalThis.fetch = originalFetch })
-
-  const SHARE = [
-    { brand: "GALLERIA", answers: 30, share: 0.5 },
-    { brand: "FRONTIER", answers: 12, share: 0.2 },
-    { brand: "mouse", answers: 6, share: 0.1 },
-  ]
-  const PER_AI = {
-    A1: KPIS_SHELL({ share_of_voice: [{ brand: "FRONTIER", answers: 7, share: 0.35 }, { brand: "GALLERIA", answers: 10, share: 0.5 }] }),
-    A3: KPIS_SHELL({ share_of_voice: [{ brand: "FRONTIER", answers: 3, share: 0.15 }] }),
-    A3b: KPIS_SHELL({ share_of_voice: [] }),
-    A4: KPIS_SHELL({ share_of_voice: [{ brand: "mouse", answers: 6, share: 0.3 }] }),
-  }
-
-  function competitorsMock(onCall?: (url: string) => void) {
-    mock(async (url) => {
-      onCall?.(url)
-      if (url.includes("/api/kpis/breakdown"))
-        return new Response(JSON.stringify({ by: "ai_id", breakdown: PER_AI }), { status: 200 })
-      if (url.includes("/api/kpis"))
-        return new Response(JSON.stringify({ n_rows: 60, n_collected: 60, kpis: KPIS_SHELL({ share_of_voice: SHARE }) }), { status: 200 })
-      return new Response("[]", { status: 200 })
-    })
-  }
-
-  test("hides own-group brands by default and shows them when toggled", async () => {
-    competitorsMock()
-    renderAt("competitors")
-    await waitFor(() => expect(screen.getByTestId("share-card")).toBeTruthy())
-    expect(screen.queryByTestId("share-GALLERIA")).toBeNull()
-    expect(screen.getByTestId("share-FRONTIER")).toBeTruthy()
-    fireEvent.click(screen.getByTestId("hide-own"))
-    await waitFor(() => expect(screen.getByTestId("share-GALLERIA")).toBeTruthy())
-  })
-
-  test("per-AI matrix picks share rows per brand and marks empties with dash", async () => {
-    competitorsMock()
-    renderAt("competitors")
-    await waitFor(() => expect(screen.getByTestId("row-FRONTIER")).toBeTruthy())
-    const frontier = screen.getByTestId("row-FRONTIER")
-    expect(within(frontier).getByText(/35% · 7/)).toBeTruthy()
-    expect(within(frontier).getByText(/15% · 3/)).toBeTruthy()
-    // A3b has no FRONTIER row — a dash should appear
-    expect(within(frontier).getAllByText("—").length).toBeGreaterThan(0)
-  })
-})

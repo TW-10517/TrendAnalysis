@@ -35,8 +35,8 @@ describe("Shell", () => {
     renderAt("/")
     const sidebar = screen.getByTestId("sidebar")
     for (const label of [
-      "Overview", "Heatmap", "Responses", "Citations", "Site actions",
-      "Compare months", "Competitors", "Run survey", "Questions",
+      "Overview", "Heatmap", "Responses", "Citations", "Site to-do",
+      "Compare months", "Run survey", "Questions",
       "Reports", "Settings",
     ]) {
       expect(within(sidebar).getByText(label)).toBeTruthy()
